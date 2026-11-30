@@ -37,6 +37,9 @@
 // and *_jitter). Without them: no phase,
 // the shaper of before.
 //
+// CR-RC^n (USE_SHAPER_CRRC): -DUSE_CRRC_N=<order> and -DUSE_CRRC_TAU_PS=<ps> set
+// CRRC_N and CRRC_TAU_PS; without them, N = 4 and tau = 10 ns.
+//
 // - 40 MHz clock (25 ns period), like a collider bunch clock;
 // - short reset at the start;
 // - occupancy starts at 25% and steps to 75% halfway through (25/128 and
@@ -130,6 +133,12 @@ module hits_tb;
 `endif
 `ifdef USE_PHASE_SIGMA_PS        // regression builds *_jitter: -DUSE_PHASE_SIGMA_PS=<ps>
         .SIGMA_PS  (`USE_PHASE_SIGMA_PS),
+`endif
+`ifdef USE_CRRC_N                // with USE_SHAPER_CRRC: -DUSE_CRRC_N=<order>
+        .CRRC_N    (`USE_CRRC_N),
+`endif
+`ifdef USE_CRRC_TAU_PS           // with USE_SHAPER_CRRC: -DUSE_CRRC_TAU_PS=<ps>
+        .CRRC_TAU_PS(`USE_CRRC_TAU_PS),
 `endif
         .MEM_GAUSS_PHASE({RTL_DIR, "/components/noise/noise_gauss_s4.mif"}),
         .MEM_PH_F34({RTL_DIR, "/components/shaper/shaper_fenics_f34_phase.mif"}),

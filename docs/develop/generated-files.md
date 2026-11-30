@@ -33,3 +33,9 @@ gives the output of the base shaper bit for bit on 20 000 random samples, and
 that an impulse at other phases matches the exact shifted pulse. If a base
 shaper is generated again, `gerar_fase.py` has to run again: the phase versions
 copy its code.
+
+`shaper_crrc.v` and `shaper_crrc_phase.v` are not generated: they are written by
+hand and compute their coefficients, the 64 phases included, at elaboration from
+`CRRC_N` and `CRRC_TAU_PS`. A change to the datapath of `shaper_crrc.v` is made
+in `shaper_crrc_phase.v` too, and phase 32 of the latter must still give the
+former bit for bit.

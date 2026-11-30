@@ -94,14 +94,16 @@ Table 2: the registers.
 | 10 | `MEM_ADDR` | write | 12 | the word where the next writes start |
 | 11 | `MEM_DATA` | write | 16 | the next 16 bits of the vector |
 
-`PHASE0` and `SIGMA` act only when the jitter is synthesized. `SIGMA` holds
+`PHASE0` and `SIGMA` act only when the jitter is synthesized, except that with
+the CR-RC^n shaper `PHASE0` also sets the fixed phase: its phases are computed
+at synthesis and not loaded, so vectors 4 and 5 do not exist for it. `SIGMA` holds
 `K = floor((σ × 4096 + 3125) / 6250)`, with σ in ps: σ = 1 ns is `K` = 655.
 
 Table 3: the bits of `CAPS`.
 
 | Bits | Meaning |
 |---|---|
-| 1:0 | the shaper: 0 = F34, 1 = CSA + CR-4RC, 2 = legacy |
+| 1:0 | the shaper: 0 = F34, 1 = CSA + CR-4RC, 2 = legacy, 3 = CR-RC^n |
 | 2 | fixed phase by a loaded set of coefficients |
 | 3 | jitter per hit (the table of 64 phases) |
 | 11:4 | reserved, 0 |
@@ -134,8 +136,8 @@ Table 4: the vectors.
 | 1 | energy spectrum (segmented inverse CDF) | 512 | 70 | 5 | segmented energy |
 | 2 | noise distribution (segmented inverse Gaussian) | 256 | 46 | 3 | Gaussian noise |
 | 3 | distribution of the jitter | 256 | 46 | 3 | jitter |
-| 4 | coefficients of the 64 phases | 64 | 192 (CSA) or 210 (F34) | 12 or 14 | jitter |
-| 5 | coefficients of one phase | 1 | 192 (CSA) or 210 (F34) | 12 or 14 | fixed phase |
+| 4 | coefficients of the 64 phases | 64 | 192 (CSA) or 210 (F34) | 12 or 14 | jitter, F34 or CSA |
+| 5 | coefficients of one phase | 1 | 192 (CSA) or 210 (F34) | 12 or 14 | fixed phase, F34 or CSA |
 
 The words have the format of the `.mif` files of `rtl/`, one line of the file
 per word: `energy_seg_*.mif` for vector 1, `noise_gauss_s4.mif` for vectors 2

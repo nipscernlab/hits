@@ -121,6 +121,16 @@
         "isTopLevel": false
       },
       {
+        "name": "shaper_crrc.v",
+        "path": "..\\..\\rtl\\components\\shaper\\shaper_crrc.v",
+        "isTopLevel": false
+      },
+      {
+        "name": "shaper_crrc_phase.v",
+        "path": "..\\..\\rtl\\components\\shaper\\shaper_crrc_phase.v",
+        "isTopLevel": false
+      },
+      {
         "name": "shaper_csa_cr4rc_phase.v",
         "path": "..\\..\\rtl\\components\\shaper\\shaper_csa_cr4rc_phase.v",
         "isTopLevel": false

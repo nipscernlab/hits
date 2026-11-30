@@ -103,6 +103,13 @@ BUILDS = {
                       "hits_tb_golden_phase_csa_cr4rc.vcd"),
     "sim_jitter_csa_cr4rc": ("core", ["USE_SHAPER_CSA_CR4RC", "USE_PHASE_SIGMA_PS=1000"],
                       "hits_tb_golden_jitter_csa_cr4rc.vcd"),
+    # the CR-RC^n shaper (2026-11-29): the default N = 4, tau = 10 ns, and N = 7, tau = 25 ns
+    "sim_crrc":      ("core", ["USE_SHAPER_CRRC"], "hits_tb_golden_crrc.vcd"),
+    "sim_crrc_n7":   ("core", ["USE_SHAPER_CRRC", "USE_CRRC_N=7", "USE_CRRC_TAU_PS=25000"],
+                      "hits_tb_golden_crrc_n7.vcd"),
+    "sim_phase_crrc":  ("core", ["USE_SHAPER_CRRC", "USE_PHASE0=8"], "hits_tb_golden_phase_crrc.vcd"),
+    "sim_jitter_crrc": ("core", ["USE_SHAPER_CRRC", "USE_PHASE_SIGMA_PS=1000"],
+                        "hits_tb_golden_jitter_crrc.vcd"),
     # the configuration bus: memories loaded and scalars set through the bus equal to a
     # hits built with them (2026-10-21)
     "bus":           ("bus", [], "hits_config_tb_golden.vcd"),
