@@ -13,7 +13,7 @@
 // that a scalar takes effect on the next cycle. At the end it reads ID, CAPS and STATUS.
 //
 // The .mif files are loaded through RTL_DIR and testdata/, RELATIVE to this folder: run
-// with cwd = verification/testbenches. Builds of the regression: bus (F34), bus_phase (F34,
+// with cwd = verification/testbenches. Builds of the regression: bus (FENICS), bus_phase (FENICS,
 // TB_PHASE), bus_phase_csa and bus_jitter (-DUSE_SHAPER_CSA_CR4RC with TB_PHASE, TB_JITTER),
 // and bus_sapho (TB_SAPHO): the same loading and reads made as a SAPHO makes them, with out
 // and the one-hot out_en and req_in, through the adapter rtl/hits/hits_sapho.v.
@@ -29,13 +29,13 @@ module hits_config_tb;
     reg rst = 1'b1;
     always #12.5 clk = ~clk;
 
-    // a word of the phase table: 192 bits in 12 pieces (CSA), 210 in 14 (F34)
+    // a word of the phase table: 192 bits in 12 pieces (CSA), 210 in 14 (FENICS)
 `ifdef USE_SHAPER_CSA_CR4RC
     localparam PH_W = 192, PH_PIECES = 12;
     `define PH_MIF "/components/shaper/shaper_csa_cr4rc_phase.mif"
 `else
     localparam PH_W = 210, PH_PIECES = 14;
-    `define PH_MIF "/components/shaper/shaper_fenics_f34_phase.mif"
+    `define PH_MIF "/components/shaper/shaper_fenics_phase.mif"
 `endif
 
 `ifdef TB_JITTER
@@ -128,7 +128,7 @@ module hits_config_tb;
         .MEM_SEG   ("testdata/ones_70.mif"),
         .MEM_GAUSS ("testdata/ones_46.mif"),
         .MEM_GAUSS_PHASE("testdata/ones_46.mif"),
-        .MEM_PH_F34("testdata/ones_210.mif"),
+        .MEM_PH_FENICS("testdata/ones_210.mif"),
         .MEM_PH_CSA("testdata/ones_192.mif"),
         .MEM_NOISE0({RTL_DIR, "/components/noise/noise_s4_icdf0.mif"}),
         .MEM_NOISE1({RTL_DIR, "/components/noise/noise_s4_icdf1.mif"}),
@@ -182,7 +182,7 @@ module hits_config_tb;
         .MEM_SEG   ({RTL_DIR, "/components/energy/energy_seg_lorenzetti.mif"}),
         .MEM_GAUSS ({RTL_DIR, "/components/noise/noise_gauss_s4.mif"}),
         .MEM_GAUSS_PHASE({RTL_DIR, "/components/noise/noise_gauss_s4.mif"}),
-        .MEM_PH_F34({RTL_DIR, "/components/shaper/shaper_fenics_f34_phase.mif"}),
+        .MEM_PH_FENICS({RTL_DIR, "/components/shaper/shaper_fenics_phase.mif"}),
         .MEM_PH_CSA({RTL_DIR, "/components/shaper/shaper_csa_cr4rc_phase.mif"}),
         .MEM_NOISE0({RTL_DIR, "/components/noise/noise_s4_icdf0.mif"}),
         .MEM_NOISE1({RTL_DIR, "/components/noise/noise_s4_icdf1.mif"}),

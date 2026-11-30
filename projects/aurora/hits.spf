@@ -136,18 +136,18 @@
         "isTopLevel": false
       },
       {
+        "name": "shaper_fenics_legacy.v",
+        "path": "..\\..\\rtl\\components\\shaper\\shaper_fenics_legacy.v",
+        "isTopLevel": false
+      },
+      {
         "name": "shaper_fenics.v",
         "path": "..\\..\\rtl\\components\\shaper\\shaper_fenics.v",
         "isTopLevel": false
       },
       {
-        "name": "shaper_fenics_f34.v",
-        "path": "..\\..\\rtl\\components\\shaper\\shaper_fenics_f34.v",
-        "isTopLevel": false
-      },
-      {
-        "name": "shaper_fenics_f34_phase.v",
-        "path": "..\\..\\rtl\\components\\shaper\\shaper_fenics_f34_phase.v",
+        "name": "shaper_fenics_phase.v",
+        "path": "..\\..\\rtl\\components\\shaper\\shaper_fenics_phase.v",
         "isTopLevel": false
       }
     ],

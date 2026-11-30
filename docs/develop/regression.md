@@ -31,7 +31,7 @@ Table 1: the builds of the regression and their goldens (in `verification/golden
 
 | Build | Group | Macros | Golden |
 |---|---|---|---|
-| `sim` | core | none (xoshiro, F34, segmented energy, Gaussian σ = 4) | `hits_tb_golden.vcd` |
+| `sim` | core | none (xoshiro, FENICS, segmented energy, Gaussian σ = 4) | `hits_tb_golden.vcd` |
 | `sim_legacy` | core | `USE_SHAPER_LEGACY` | `hits_tb_golden_legacy.vcd` |
 | `sim_csa_cr4rc` | core | `USE_SHAPER_CSA_CR4RC` | `hits_tb_golden_csa_cr4rc.vcd` |
 | `sim_noise_tables` | core | `USE_NOISE_TABLES` | `hits_tb_golden_noise_tables.vcd` |
@@ -51,11 +51,11 @@ Table 1: the builds of the regression and their goldens (in `verification/golden
 | `sim_crrc_n7` | core | `USE_SHAPER_CRRC USE_CRRC_N=7 USE_CRRC_TAU_PS=25000` | `hits_tb_golden_crrc_n7.vcd` |
 | `sim_phase_crrc` | core | `USE_SHAPER_CRRC USE_PHASE0=8` | `hits_tb_golden_phase_crrc.vcd` |
 | `sim_jitter_crrc` | core | `USE_SHAPER_CRRC USE_PHASE_SIGMA_PS=1000` | `hits_tb_golden_jitter_crrc.vcd` |
-| `bus` | bus | none (F34) | `hits_config_tb_golden.vcd` |
-| `bus_phase` | bus | `TB_PHASE` (fixed phase +8, F34) | `hits_config_tb_golden_phase.vcd` |
+| `bus` | bus | none (FENICS) | `hits_config_tb_golden.vcd` |
+| `bus_phase` | bus | `TB_PHASE` (fixed phase +8, FENICS) | `hits_config_tb_golden_phase.vcd` |
 | `bus_phase_csa` | bus | `TB_PHASE USE_SHAPER_CSA_CR4RC` | `hits_config_tb_golden_phase_csa.vcd` |
 | `bus_jitter` | bus | `TB_JITTER USE_SHAPER_CSA_CR4RC` | `hits_config_tb_golden_jitter.vcd` |
-| `bus_sapho` | bus | `TB_SAPHO` (through the SAPHO adapter, F34) | `hits_config_tb_golden_sapho.vcd` |
+| `bus_sapho` | bus | `TB_SAPHO` (through the SAPHO adapter, FENICS) | `hits_config_tb_golden_sapho.vcd` |
 
 The comparison ignores only what is not behavior: the `$date` and `$version`
 blocks, the `RTL_DIR` path of the testbench, and the order of value changes

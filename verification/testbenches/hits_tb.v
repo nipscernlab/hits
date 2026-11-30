@@ -9,7 +9,7 @@
 // Aurora project: projects/aurora/hits.spf, which lists only rtl/ files and this one.
 //
 // Shaper: chosen by the macros described at the top of rtl/hits.v (default:
-// shaper_fenics_f34, the FENICS Phase-II pulse). Commit rtl/ with the `define
+// shaper_fenics, the FENICS Phase-II pulse). Commit rtl/ with the `define
 // lines there commented; the regression passes the macro with -D. Two shapers at
 // once stop the compilation in hits_core.v.
 //
@@ -31,7 +31,7 @@
 // revised paper, from Lorenzetti) with its occupancy: 127 in the top 7 bits and
 // 506 in the low 9, P(deposit) = 65530/65536 (regression build paper_r1).
 //
-// Phase (F34 and CSA): -DUSE_PHASE0=<n> sets the fixed phase PHASE0 (n steps of
+// Phase (FENICS and CSA): -DUSE_PHASE0=<n> sets the fixed phase PHASE0 (n steps of
 // 0.390625 ns) and -DUSE_PHASE_SIGMA_PS=<ps> the jitter per hit SIGMA_PS of
 // hits_core, and the inputs phase0 and sigma_k with them (regression builds *_phase
 // and *_jitter). Without them: no phase,
@@ -141,7 +141,7 @@ module hits_tb;
         .CRRC_TAU_PS(`USE_CRRC_TAU_PS),
 `endif
         .MEM_GAUSS_PHASE({RTL_DIR, "/components/noise/noise_gauss_s4.mif"}),
-        .MEM_PH_F34({RTL_DIR, "/components/shaper/shaper_fenics_f34_phase.mif"}),
+        .MEM_PH_FENICS({RTL_DIR, "/components/shaper/shaper_fenics_phase.mif"}),
         .MEM_PH_CSA({RTL_DIR, "/components/shaper/shaper_csa_cr4rc_phase.mif"}),
 `ifdef USE_NOISE_SIGMA8          // regression build paper
         .MEM_NOISE0({RTL_DIR, "/components/noise/noise_s8_icdf0.mif"}),

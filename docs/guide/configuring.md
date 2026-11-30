@@ -103,7 +103,7 @@ Table 3: the bits of `CAPS`.
 
 | Bits | Meaning |
 |---|---|
-| 1:0 | the shaper: 0 = F34, 1 = CSA + CR-4RC, 2 = legacy, 3 = CR-RC^n |
+| 1:0 | the shaper: 0 = FENICS, 1 = CSA + CR-4RC, 2 = legacy, 3 = CR-RC^n |
 | 2 | fixed phase by a loaded set of coefficients |
 | 3 | jitter per hit (the table of 64 phases) |
 | 11:4 | reserved, 0 |
@@ -136,12 +136,12 @@ Table 4: the vectors.
 | 1 | energy spectrum (segmented inverse CDF) | 512 | 70 | 5 | segmented energy |
 | 2 | noise distribution (segmented inverse Gaussian) | 256 | 46 | 3 | Gaussian noise |
 | 3 | distribution of the jitter | 256 | 46 | 3 | jitter |
-| 4 | coefficients of the 64 phases | 64 | 192 (CSA) or 210 (F34) | 12 or 14 | jitter, F34 or CSA |
-| 5 | coefficients of one phase | 1 | 192 (CSA) or 210 (F34) | 12 or 14 | fixed phase, F34 or CSA |
+| 4 | coefficients of the 64 phases | 64 | 192 (CSA) or 210 (FENICS) | 12 or 14 | jitter, FENICS or CSA |
+| 5 | coefficients of one phase | 1 | 192 (CSA) or 210 (FENICS) | 12 or 14 | fixed phase, FENICS or CSA |
 
 The words have the format of the `.mif` files of `rtl/`, one line of the file
 per word: `energy_seg_*.mif` for vector 1, `noise_gauss_s4.mif` for vectors 2
-and 3, and the lines of `shaper_fenics_f34_phase.mif` or
+and 3, and the lines of `shaper_fenics_phase.mif` or
 `shaper_csa_cr4rc_phase.mif` for vectors 4 and 5, where line 32 + n is the
 phase of n × 25/64 ns. Changing the σ of the noise is loading another Gaussian.
 

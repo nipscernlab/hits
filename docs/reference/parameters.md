@@ -18,8 +18,8 @@ Table 1: the parameters that choose the simulator.
 | `OCC_BYPASS` | 0 | 1: a hit on every filled bunch crossing (at power-up; register `MODE`) |
 | `BUNCH_TRAIN_ACTIVE` | 1 | 0: no bunch-train mask, every crossing filled (at power-up; register `MODE`) |
 | `MEM_SEG` | `"energy_seg_default.mif"` | ROM of the energy spectrum (segmented inverse CDF) |
-| `PHASE0` | 0 | fixed phase of the pulse, in steps of 1/64 of the sampling period, −32 to 31 (F34, CSA + CR-4RC and CR-RC^n); with the jitter, the value at power-up of the register `PHASE0` |
-| `SIGMA_PS` | 0 | jitter per hit, σ in ps, 0 to 12500, Gaussian without cut (F34, CSA + CR-4RC and CR-RC^n); the value at power-up of the register `SIGMA` |
+| `PHASE0` | 0 | fixed phase of the pulse, in steps of 1/64 of the sampling period, −32 to 31 (FENICS, CSA + CR-4RC and CR-RC^n); with the jitter, the value at power-up of the register `PHASE0` |
+| `SIGMA_PS` | 0 | jitter per hit, σ in ps, 0 to 12500, Gaussian without cut (FENICS, CSA + CR-4RC and CR-RC^n); the value at power-up of the register `SIGMA` |
 | `XO_SEED_HIT` | one fixed seed | xoshiro state of the hit draw, `{s3, s2, s1, s0}` |
 | `XO_SEED_ENERGY` | the jump of 2^64 of `XO_SEED_HIT` | xoshiro state of the energy draw |
 | `XO_SEED_NOISE` | the jump of 2 × 2^64 of `XO_SEED_HIT` | xoshiro state of the noise draw |
@@ -44,7 +44,7 @@ Table 2: the parameters that size the datapath or name files.
 | `MEM_GAUSS` | `"noise_gauss_s4.mif"` | ROM of the Gaussian noise (σ = 4 ADC counts) |
 | `MEM_NOISE_SIZE`, `MEM_NOISE0..2`, `MEM_NOISE_BITS`, `MEM_NOISE_FRAC`, `MEM_NOISE0_THRESH`, `MEM_NOISE1_THRESH` | 1024, `noise_s4_icdf0..2.mif` (σ = 8 files with `USE_NOISE_SIGMA8`), 10, 5, 1007, 1007 | the three noise tables |
 | `MEM_GAUSS_PHASE` | `"noise_gauss_s4.mif"` | Gaussian source of the jitter, read before its rounding, as 2^17 z |
-| `MEM_PH_F34` | `"shaper_fenics_f34_phase.mif"` | the 64-phase table of F34 |
+| `MEM_PH_FENICS` | `"shaper_fenics_phase.mif"` | the 64-phase table of FENICS |
 | `MEM_PH_CSA` | `"shaper_csa_cr4rc_phase.mif"` | the 64-phase table of CSA + CR-4RC |
 | `CRRC_N` | 4 | order n of the CR-RC^n shaper, 1 to 10 (`USE_SHAPER_CRRC`) |
 | `CRRC_TAU_PS` | 10000 | τ of each stage of the CR-RC^n shaper, in ps, 1000 to 200000 (`USE_SHAPER_CRRC`) |

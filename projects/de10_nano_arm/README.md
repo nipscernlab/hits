@@ -12,7 +12,7 @@ should see**; if what you see is different, stop there and report it (see
 *Reporting* at the end). The second part says what each file is and how the files
 that are not in git are generated.
 
-The build in this folder is the default HITS (xoshiro generators, F34 pulse, the
+The build in this folder is the default HITS (xoshiro generators, FENICS pulse, the
 default energy spectrum, Gaussian noise of σ = 4 ADC counts) followed by the
 pole-zero cancellation (PZC). No macro is set in the `.qsf`.
 

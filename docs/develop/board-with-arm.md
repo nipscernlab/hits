@@ -13,7 +13,7 @@ The reconstruction techniques live inside the project, in `hardware/reconstructi
 set) and `baseline_estimator/` (adaptive baseline estimator, macro
 `USE_BASELINE_EST`), joined to the simulator by the wrapper `hits_reco.v`. Both
 drive `pzc_out`, on different scales: the pole-zero cancellation carries a gain
-of 455, the estimator gives ADC counts. The estimator is calibrated for the F34
+of 455, the estimator gives ADC counts. The estimator is calibrated for the FENICS
 shaper only. The wrapper does not pass `PHASE0` and `SIGMA_PS` on, so the
 simulator runs here without a phase. The techniques are not simulated by the
 regression since 2026-10-21; their testbench and goldens are at the tag

@@ -704,7 +704,7 @@ set_global_assignment -name MIF_FILE ../../../rtl/components/energy/energy_icdf_
 set_global_assignment -name VERILOG_FILE ../../../rtl/components/energy/energy_seg.v
 set_global_assignment -name MIF_FILE ../../../rtl/components/energy/energy_seg_default.mif
 set_global_assignment -name MIF_FILE ../../../rtl/components/energy/energy_seg_lorenzetti.mif
-# Shaper selection: the default is F34 (the FENICS Phase-II pulse); uncomment
+# Shaper selection: the default is FENICS (the Phase-II pulse); uncomment
 # ONE line for another one. Each choice has its own golden VCD (see README).
 #set_global_assignment -name VERILOG_MACRO "USE_SHAPER_LEGACY=1"
 #set_global_assignment -name VERILOG_MACRO "USE_SHAPER_CSA_CR4RC=1"
@@ -728,10 +728,10 @@ set_global_assignment -name MIF_FILE ../../../rtl/components/energy/energy_seg_l
 # NOISE_SIGMA8, ADC_FLOOR and SHAPER_NO_PIPE macros above + RNG_TYPE = "round_robin". Same behaviour; the circuit differs
 # from the tag (tables in M10K, rotating LFSR bank), so the paper's resource
 # numbers come only from checking out the tag.
-set_global_assignment -name VERILOG_FILE ../../../rtl/components/shaper/shaper_fenics_f34.v
-set_global_assignment -name VERILOG_FILE ../../../rtl/components/shaper/shaper_fenics_f34_phase.v
-set_global_assignment -name MIF_FILE ../../../rtl/components/shaper/shaper_fenics_f34_phase.mif
 set_global_assignment -name VERILOG_FILE ../../../rtl/components/shaper/shaper_fenics.v
+set_global_assignment -name VERILOG_FILE ../../../rtl/components/shaper/shaper_fenics_phase.v
+set_global_assignment -name MIF_FILE ../../../rtl/components/shaper/shaper_fenics_phase.mif
+set_global_assignment -name VERILOG_FILE ../../../rtl/components/shaper/shaper_fenics_legacy.v
 set_global_assignment -name VERILOG_FILE ../../../rtl/components/shaper/shaper_csa_cr4rc.v
 set_global_assignment -name VERILOG_FILE ../../../rtl/components/shaper/shaper_crrc.v
 set_global_assignment -name VERILOG_FILE ../../../rtl/components/shaper/shaper_crrc_phase.v

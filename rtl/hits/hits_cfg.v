@@ -17,7 +17,7 @@ module hits_cfg
 #(
 	parameter BUNCH_POS = 3564,            // size of the mask memory, the longest orbit
 	parameter [15:0] CAPS = 16'h1000,      // what was synthesized, see rtl/hits.v
-	parameter integer PH_PIECES = 12,      // 16-bit pieces of a phase word: 12 (CSA, 192 bits), 14 (F34, 210)
+	parameter integer PH_PIECES = 12,      // 16-bit pieces of a phase word: 12 (CSA, 192 bits), 14 (FENICS, 210)
 	// values at power-up and after rst
 	parameter [15:0] OCCUPANCY_INIT = 16'd0,
 	parameter [12:0] PEDESTAL_INIT = 13'd0,

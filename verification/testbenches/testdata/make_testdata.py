@@ -4,7 +4,7 @@
   ones_70.mif     512 x 70 bits of 1: the energy ROM it starts with
   ones_46.mif     256 x 46 bits of 1: the noise and jitter Gaussians it starts with
   ones_192.mif    64 x 192 bits of 1: the table of phases of the CSA shaper it starts with
-  ones_210.mif    64 x 210 bits of 1: the table of phases of the F34 shaper it starts with
+  ones_210.mif    64 x 210 bits of 1: the table of phases of the FENICS shaper it starts with
   mask_3000.mif   the mask of the reference: rtl/components/hit_generation/bunch_train_mask.mif turned by 100
                   crossings and cut to an orbit of 3000
 
