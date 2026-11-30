@@ -83,14 +83,14 @@ noise with sigma = 4 ADC.
 | Choice | Options | How to choose | Default |
 |---|---|---|---|
 | Random generator | `"xoshiro"`, `"round_robin"`, `"leap"` | `RNG_TYPE` parameter of `hits` (on the board: `de10_nano_soc_ghrd.v`); in `hits_tb.v`, `-DUSE_RNG_ROUND_ROBIN` or `-DUSE_RNG_LEAP` | `"xoshiro"` |
-| Pulse shape | F34 (FENICS Phase II), legacy, CSA + CR-4RC | macro `USE_SHAPER_LEGACY` or `USE_SHAPER_CSA_CR4RC` | F34 (since 2026-10-01) |
+| Pulse shape | F34 (FENICS Phase II), legacy, CSA + CR-4RC, CR-RC^n | macro `USE_SHAPER_LEGACY`, `USE_SHAPER_CSA_CR4RC` or `USE_SHAPER_CRRC` (order `CRRC_N`, τ `CRRC_TAU_PS`) | F34 (since 2026-10-01) |
 | Energy spectrum | segmented inverse CDF (ROM `MEM_SEG`), the three tables | macro `USE_ENERGY_TABLES`; the round_robin and leap generators always use the tables; in `hits_tb.v`, `-DUSE_ENERGY_LORENZETTI` loads `energy_seg_lorenzetti.mif` with its occupancy (65530/65536) | segmented, ROM `energy_seg_default.mif` (since 2026-10-08) |
 | Noise | Gaussian (segmented inverse CDF), the sigma = 4 tables, the sigma = 8 tables | macro `USE_NOISE_TABLES` or `USE_NOISE_SIGMA8`; the round_robin and leap generators always use the tables | Gaussian, sigma = 4 (since 2026-10-02) |
 | ADC quantization | round to nearest, truncate | macro `USE_ADC_FLOOR` (truncate) | round (since 2026-10-03) |
 | CSA + CR-4RC pipeline | on, off | macro `USE_SHAPER_NO_PIPE` (off) | on (input register since 2026-10-03; full pipeline, latency 5, since 2026-10-14) |
 | Occupancy, pedestal | 16-bit occupancy (hit probability occupancy/65536; the round_robin and leap generators use its top 7 bits), 13-bit offset | registers `OCCUPANCY`, `PEDESTAL` of the configuration bus, starting at the parameters `OCCUPANCY_INIT`, `PEDESTAL_INIT` (docs/guide/configuring.md); on the board with the ARM, the top 7 bits from the HPS (`./change_occupancy`) | 0, 0 (the testbench and the boards set their own) |
 | Occupancy bypass | `OCC_BYPASS` = 1: a hit on every filled bunch crossing | synthesis parameter of `hits` | no bypass |
-| Pulse phase (F34, CSA + CR-4RC) | fixed phase `PHASE0` (−32..31 steps of 0.390625 ns); Gaussian jitter per hit `SIGMA_PS` (ps, no cut) | synthesis parameters of `hits`; in `hits_tb.v`, `-DUSE_PHASE0=<n>` and `-DUSE_PHASE_SIGMA_PS=<ps>` | none (`PHASE0` = 0, `SIGMA_PS` = 0: the shaper of before, bit for bit; since 2026-10-17) |
+| Pulse phase (F34, CSA + CR-4RC, CR-RC^n) | fixed phase `PHASE0` (−32..31 steps of 0.390625 ns); Gaussian jitter per hit `SIGMA_PS` (ps, no cut) | synthesis parameters of `hits`; in `hits_tb.v`, `-DUSE_PHASE0=<n>` and `-DUSE_PHASE_SIGMA_PS=<ps>` | none (`PHASE0` = 0, `SIGMA_PS` = 0: the shaper of before, bit for bit; since 2026-10-17) |
 
 A macro is passed with `-D` (Icarus) or `VERILOG_MACRO` (Quartus `.qsf`), or by
 uncommenting its `` `define `` line; details in the sections below. Each
@@ -215,7 +215,7 @@ Each `.mif` memory lives next to the module that reads it.
 | `random/` | `lfsr42.v`, `rng.v`, `rng_round_robin.v`, `rng_leap.v`, `rng_xoshiro.v` | 42-bit LFSR step (the papers' primitive polynomial); `rng` picks the generator by `RNG_TYPE` (see *Random generators* below) |
 | `hit_generation/` | `hit_generator.v`, `hit_draw.v`, `bunch_train_mask.v` + `.mif` | Bernoulli hit draw per bunch crossing (`rand < occupancy`), gated by the bunch-train mask (3564 slots) |
 | `energy/` | `energy_generator.v`, `energy_seg.v` + `energy_seg_default.mif` (default); `energy_icdf.v` + `energy_icdf_paper_0..2.mif` (the tables) | Energy amplitude per bunch crossing, in whole ADC counts. By default a segmented inverse CDF of one 32-bit xoshiro word: octaves of probability from both ends of the CDF, 8 segments per octave, a degree-2 polynomial per segment (512-word ROM, 464 used), no staircase and a tail down to 2^-32 of probability. The spectrum is the ROM (`MEM_SEG`); the default one is a placeholder (mean 34 ADC, 99% below 156 ADC) until a documented spectrum replaces it. The three-table inverse CDF of the paper (multi-memory approach) stays for the other generators and the paper build (`USE_ENERGY_TABLES` forces it). |
-| `shaper/` | one of the three `shaper_*.v` (see *Shaper filters* below), or the `*_phase.v` version of F34 / CSA + CR-4RC with its `*_phase.mif` (see *Pulse phase*) | the analog pulse shape of the front end |
+| `shaper/` | one of the four `shaper_*.v` (see *Shaper filters* below), or its `*_phase.v` version: F34 / CSA + CR-4RC with a `*_phase.mif`, CR-RC^n with its phases computed at elaboration (see *Pulse phase*) | the analog pulse shape of the front end |
 | `noise/` | `noise_generator.v`, `noise_gauss.v` + `noise_gauss_s4.mif` (default); `noise_icdf.v` + `noise_s4_icdf0..2.mif` / `noise_s8_*` (the tables) | Gaussian electronic noise, sigma = 4 ADC at 12 bits (the Phase-II scale; 8 before 2026-09-29). By default a segmented inverse CDF of one 32-bit xoshiro word (polynomial per segment, correct tail up to 6.34 sigma); the three-table inverse CDF stays for the other generators and the paper build. Why that level, how the tables deviate in the tail, and where the double-Gaussian noise model came from: [`rtl/components/noise/README.md`](rtl/components/noise/README.md) |
 | `adc/` | `adc.v` | pedestal offset, quantization to integer ADC counts (rounded to the nearest count since 2026-10-03; truncated before, 0.5 count low on average) and saturation to the 12-bit range; its output `shaper_clip` is the simulated readout |
 
@@ -251,7 +251,7 @@ differ, only the statistics agree. The regression builds the other generators wi
 ### Shaper filters (`rtl/components/shaper/`)
 
 Which one is built is a **synthesis-time choice**: F34 unless the
-`USE_SHAPER_LEGACY` or `USE_SHAPER_CSA_CR4RC` macro is set (see *Selecting the
+`USE_SHAPER_LEGACY`, `USE_SHAPER_CSA_CR4RC` or `USE_SHAPER_CRRC` macro is set (see *Selecting the
 shaper* below):
 
 | Filter | Selected by | Description |
@@ -259,9 +259,10 @@ shaper* below):
 | `shaper_fenics_f34.v` | **default** (since 2026-10-01) | The FENICS Phase-II pulse. The FENICS testbeam pulse was fitted with a 14-pole transfer function, and this is its 40 MHz digital filter: a 13-tap FIR head plus 5 IIR sections (3 leaky, 2 coupled), derived from a 14-pole transfer function of the FENICS front end. Zero DC gain is **imposed** rather than fitted, so it cannot produce a baseline sag the real front end does not have. Shape error 0.026% of peak. Generated from the design study, not written by hand: see the header of the file. Latency 7 samples: four pipeline stages (the long product of the closing section split in two, the input of every component, its output, and the final sum; all but the output stage added on 2026-10-01), which keep the shape bit for bit and only delay it. |
 | `shaper_fenics.v` + `iir_order1.v` + `iir_order2.v` | `USE_SHAPER_LEGACY` | The shaper HITS was born with (the default until 2026-10-01): parallel IIR sections, coefficients at a 2**10 scale. An older approximation of the FENICS response; over a long run with the bunch-train mask its baseline settles about 5 ADC below the pedestal, where F34 converges to it (research phase F36). Input and final sum registered since 2026-10-03 (latency 2; HITS closed at 33.9 MHz with it before). |
 | `shaper_csa_cr4rc.v` | `USE_SHAPER_CSA_CR4RC` | The generic "paper" pulse: the exact readout chain of the group's papers (bi-exponential detector pulse, CSA with a 51 ns feedback pole, unbuffered CR-4RC with a 500 us CR and four 5 ns RC stages -- the Electronics 14:493 signal generator). 4-tap FIR head plus 3 first-order IIR sections; peak 60.1 ns on sample 2, FWHM 114 ns, shape error 1e-7 of peak. Generated, not written by hand: see the header of the file. Input registered since 2026-10-03 and fully pipelined since 2026-10-14 (latency 5); `USE_SHAPER_NO_PIPE` removes the pipeline (latency 1), as the paper build does. |
+| `shaper_crrc.v` | `USE_SHAPER_CRRC` | The unipolar CR-RC^n family of the blind-reconstruction paper, the same as the ATLAS and Lorenzetti pulse generators: h(t) = (t/nτ)^n exp(n(1 − t/nτ)), peak 1 at nτ, no undershoot. The order n (`CRRC_N`, 1 to 10, default 4) and τ (`CRRC_TAU_PS`, 1 to 200 ns, default 10 ns) are parameters chosen before synthesis; the coefficients are computed at elaboration by constant functions, no script. The n + 1 RC stages are sampled exactly (impulse invariance), with the phase that puts one sample on the peak; error against the exact pulse below 3e-3 ADC counts up to τ = 25 ns, 5e-3 up to 100 ns. (n + 1)(n + 2)/2 products in the loop and n + 1 at the output; the widths, and so the DSP blocks, grow with n and τ (see `docs/guide/options.md`). Latency 5. With a phase, `shaper_crrc_phase.v`: its 64 phases are computed at elaboration too, not loaded by the bus. Added on 2026-11-29. |
 
-All three share the same output scale (`2**G_OUT_LOG`), so nothing downstream
-changes. All three take a reset that clears their state, so the tail of
+All four share the same output scale (`2**G_OUT_LOG`), so nothing downstream
+changes. All four take a reset that clears their state, so the tail of
 earlier pulses does not cross a reset (the legacy one gained it on 2026-09-26).
 
 ### Selecting the shaper
@@ -287,8 +288,9 @@ builds produce different pulses, which is the whole point.
 ### Pulse phase (since 2026-10-17)
 
 Each shaper reproduces the pulse sampled at one phase (F34: 1.4128 ns after the
-bunch crossing; CSA + CR-4RC: 10.1 ns). Two synthesis parameters of
-`hits` move it, for the F34 and the CSA + CR-4RC shapers:
+bunch crossing; CSA + CR-4RC: 10.1 ns; CR-RC^n: n τ mod 25 ns, one sample on the
+peak). Two synthesis parameters of `hits` move it, for the F34, the CSA + CR-4RC
+and the CR-RC^n shapers:
 
 - `PHASE0`: a fixed phase for the whole channel, in steps of 25/64 = 0.390625 ns
   (−32..31, so −12.5 to +12.1 ns); positive = the pulse arrives later;
@@ -302,7 +304,10 @@ bit and at the same cost. Otherwise `shaper_fenics_f34_phase.v` or
 FIR head (and, in the CSA, the input gains of the 51 ns and 41.5 ns sections)
 read hit by hit from a ROM of 64 phases (`*_phase.mif`). The head is in transposed
 form, so each hit keeps its own phase; the IIR sections are unchanged. At
-phase 0 both give the base shaper output bit for bit. The jitter draw is its own
+phase 0 both give the base shaper output bit for bit. The CR-RC^n shaper builds
+`shaper_crrc_phase.v`, whose 64 phases are computed at elaboration (no `.mif`):
+each hit enters the RC stages with the exact voltages of an impulse at its
+phase, and phase 0 gives the base output bit for bit too. The jitter draw is its own
 xoshiro word (`XO_SEED_PHASE`, the long jump of `XO_SEED_HIT`, from
 `rtl/components/random/xoshiro_jump.py`) through the Gaussian of `noise_gauss.v`; the phase
 step makes sigma about 0.6% larger at sigma = 1 ns. `USE_SHAPER_LEGACY` and
@@ -404,6 +409,10 @@ fails, the core changed. The `bus` builds test the configuration bus (see
 | `sim_jitter` | core | `USE_PHASE_SIGMA_PS=1000` (sigma = 1 ns) | `hits_tb_golden_jitter.vcd` |
 | `sim_phase_csa_cr4rc` | core | `USE_SHAPER_CSA_CR4RC USE_PHASE0=8` | `hits_tb_golden_phase_csa_cr4rc.vcd` |
 | `sim_jitter_csa_cr4rc` | core | `USE_SHAPER_CSA_CR4RC USE_PHASE_SIGMA_PS=1000` | `hits_tb_golden_jitter_csa_cr4rc.vcd` |
+| `sim_crrc` | core | `USE_SHAPER_CRRC` (n = 4, τ = 10 ns) | `hits_tb_golden_crrc.vcd` |
+| `sim_crrc_n7` | core | `USE_SHAPER_CRRC USE_CRRC_N=7 USE_CRRC_TAU_PS=25000` | `hits_tb_golden_crrc_n7.vcd` |
+| `sim_phase_crrc` | core | `USE_SHAPER_CRRC USE_PHASE0=8` | `hits_tb_golden_phase_crrc.vcd` |
+| `sim_jitter_crrc` | core | `USE_SHAPER_CRRC USE_PHASE_SIGMA_PS=1000` | `hits_tb_golden_jitter_crrc.vcd` |
 | `bus` | bus | (none: F34) | `hits_config_tb_golden.vcd` |
 | `bus_phase` | bus | `TB_PHASE` (fixed phase +8, F34) | `hits_config_tb_golden_phase.vcd` |
 | `bus_phase_csa` | bus | `TB_PHASE USE_SHAPER_CSA_CR4RC` | `hits_config_tb_golden_phase_csa.vcd` |

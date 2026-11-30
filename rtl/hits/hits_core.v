@@ -94,7 +94,11 @@ module hits_core
 	// the Gaussian source of the draw: the sigma = 4 ADC noise ROM, read unrounded, 2^17 per z (2^-15 ADC)
 	parameter MEM_GAUSS_PHASE = "noise_gauss_s4.mif",
 	parameter MEM_PH_F34 = "shaper_fenics_f34_phase.mif",
-	parameter MEM_PH_CSA = "shaper_csa_cr4rc_phase.mif"
+	parameter MEM_PH_CSA = "shaper_csa_cr4rc_phase.mif",
+	// CR-RC^n shaper (USE_SHAPER_CRRC): the order N and the tau of each stage, fixed at
+	// synthesis; h(t) = (t/(N tau))^N exp(N(1 - t/(N tau))). N 1..10, tau 1..200 ns.
+	parameter integer CRRC_N = 4,
+	parameter integer CRRC_TAU_PS = 10000
 )
 (
 	input clk, rst,
@@ -254,6 +258,17 @@ endgenerate
 	ERROR_two_shapers_USE_SHAPER_LEGACY_and_USE_SHAPER_F34_pick_one e_sh2 ();
   `endif
 `endif
+`ifdef USE_SHAPER_CRRC
+  `ifdef USE_SHAPER_CSA_CR4RC
+	ERROR_two_shapers_USE_SHAPER_CRRC_and_USE_SHAPER_CSA_CR4RC_pick_one e_sh3 ();
+  `endif
+  `ifdef USE_SHAPER_LEGACY
+	ERROR_two_shapers_USE_SHAPER_CRRC_and_USE_SHAPER_LEGACY_pick_one e_sh4 ();
+  `endif
+  `ifdef USE_SHAPER_F34
+	ERROR_two_shapers_USE_SHAPER_CRRC_and_USE_SHAPER_F34_pick_one e_sh5 ();
+  `endif
+`endif
 
 `ifdef USE_SHAPER_CSA_CR4RC
 // CSA + CR-4RC shaper: the generic "paper simulator" pulse -- the exact
@@ -295,6 +310,46 @@ end else begin : g_base
 `else
 		.PIPE_IN(1)                // pipelined: latency 5
 `endif
+	)sf
+	(
+		.clock(clk),
+		.rst(rst),
+		.in(event_bt),
+		.out(shaper_out)
+	);
+end
+endgenerate
+`elsif USE_SHAPER_CRRC
+// CR-RC^n shaper: the unipolar pulse family of the blind-reconstruction paper,
+// h(t) = (t/(N tau))^N exp(N(1 - t/(N tau))), peak 1 at N tau, no undershoot.
+// N = CRRC_N and tau = CRRC_TAU_PS are parameters: the coefficients are computed
+// at elaboration. Peak = 1 (at scale 2**G_OUT_LOG) on sample floor(N tau / 25 ns);
+// latency 5; needs a reset. With a phase, shaper_crrc_phase: its 64 phases are
+// computed at elaboration and are not loaded by the bus (vectors 4 and 5 do not
+// exist); the fixed phase is the index 32 + phase0, the register PHASE0.
+generate
+if (PHASE_SHAPER) begin : g_phase
+	shaper_crrc_phase
+	#(
+		.BITS_IN(ENG_OUT_BITS),
+		.G_OUT_LOG(10),
+		.N(CRRC_N),
+		.TAU_PS(CRRC_TAU_PS)
+	)sf
+	(
+		.clock(clk),
+		.rst(rst),
+		.in(event_bt),
+		.phase(ph_idx),
+		.out(shaper_out)
+	);
+end else begin : g_base
+	shaper_crrc
+	#(
+		.BITS_IN(ENG_OUT_BITS),
+		.G_OUT_LOG(10),
+		.N(CRRC_N),
+		.TAU_PS(CRRC_TAU_PS)
 	)sf
 	(
 		.clock(clk),

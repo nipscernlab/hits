@@ -23,6 +23,10 @@
 //   USE_SHAPER_CSA_CR4RC : shaper_csa_cr4rc    - the generic "paper" pulse
 //                                                (CSA + CR-4RC readout chain,
 //                                                peak 60.1 ns on sample 2)
+//   USE_SHAPER_CRRC      : shaper_crrc         - the unipolar CR-RC^n family,
+//                                                order CRRC_N and tau CRRC_TAU_PS
+//                                                chosen before synthesis (default
+//                                                N = 4, tau = 10 ns, peak 40 ns)
 //
 // USE_SHAPER_F34 is still accepted and selects the default, so older commands
 // keep building the same circuit; combining it with another shaper is an error.
@@ -34,6 +38,7 @@
 // ---------------------------------------------------------------------------
 //`define USE_SHAPER_LEGACY
 //`define USE_SHAPER_CSA_CR4RC
+//`define USE_SHAPER_CRRC
 
 // NOISE: sigma = 4 ADC counts at 12 bits by default (the Phase-II scale,
 // rtl/components/noise/README.md). With the xoshiro generator the default is a Gaussian
@@ -156,6 +161,9 @@ module hits
 	parameter MEM_GAUSS_PHASE = "noise_gauss_s4.mif",
 	parameter MEM_PH_F34 = "shaper_fenics_f34_phase.mif",
 	parameter MEM_PH_CSA = "shaper_csa_cr4rc_phase.mif",
+	// CR-RC^n shaper (USE_SHAPER_CRRC): order and tau of each stage, fixed at synthesis
+	parameter integer CRRC_N = 4,            // 1..10
+	parameter integer CRRC_TAU_PS = 10000,   // 1000..200000 ps
 	parameter JITTER = (SIGMA_PS != 0),
 	parameter PHASE_SHAPER = (PHASE0 != 0) || JITTER,   // the jitter needs the *_phase shaper
 	parameter [15:0] OCCUPANCY_INIT = 16'd0,
@@ -181,6 +189,9 @@ localparam integer K_SIG = (SIGMA_PS * 4096 + 3125) / 6250;
 `ifdef USE_SHAPER_CSA_CR4RC
 localparam [1:0] CAPS_SHAPER = 2'd1;
 localparam integer PH_PIECES = 12;      // a phase word: 192 bits
+`elsif USE_SHAPER_CRRC
+localparam [1:0] CAPS_SHAPER = 2'd3;
+localparam integer PH_PIECES = 12;      // (its phases are not loaded: no vectors 4 and 5)
 `elsif USE_SHAPER_LEGACY
 localparam [1:0] CAPS_SHAPER = 2'd2;
 localparam integer PH_PIECES = 12;      // (no phase)
@@ -189,7 +200,7 @@ localparam [1:0] CAPS_SHAPER = 2'd0;
 localparam integer PH_PIECES = 14;      // a phase word: 210 bits
 `endif
 // CAPS: 15:12 protocol version 1; 3 jitter (the table of 64 phases); 2 fixed phase by one
-// loaded set of coefficients; 1:0 the shaper (0 F34, 1 CSA + CR-4RC, 2 legacy)
+// loaded set of coefficients; 1:0 the shaper (0 F34, 1 CSA + CR-4RC, 2 legacy, 3 CR-RC^n)
 localparam [15:0] CAPS = {4'd1, 8'd0, (JITTER != 0), (PHASE_SHAPER != 0 && JITTER == 0), CAPS_SHAPER};
 
 wire core_rst;
@@ -287,6 +298,8 @@ hits_core
 	.MEM_GAUSS_PHASE(MEM_GAUSS_PHASE),
 	.MEM_PH_F34(MEM_PH_F34),
 	.MEM_PH_CSA(MEM_PH_CSA),
+	.CRRC_N(CRRC_N),
+	.CRRC_TAU_PS(CRRC_TAU_PS),
 	.PHASE_SHAPER(PHASE_SHAPER),
 	.JITTER(JITTER)
 ) core

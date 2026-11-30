@@ -47,6 +47,10 @@ Table 1: the builds of the regression and their goldens (in `verification/golden
 | `sim_jitter` | core | `USE_PHASE_SIGMA_PS=1000` | `hits_tb_golden_jitter.vcd` |
 | `sim_phase_csa_cr4rc` | core | `USE_SHAPER_CSA_CR4RC USE_PHASE0=8` | `hits_tb_golden_phase_csa_cr4rc.vcd` |
 | `sim_jitter_csa_cr4rc` | core | `USE_SHAPER_CSA_CR4RC USE_PHASE_SIGMA_PS=1000` | `hits_tb_golden_jitter_csa_cr4rc.vcd` |
+| `sim_crrc` | core | `USE_SHAPER_CRRC` (n = 4, τ = 10 ns) | `hits_tb_golden_crrc.vcd` |
+| `sim_crrc_n7` | core | `USE_SHAPER_CRRC USE_CRRC_N=7 USE_CRRC_TAU_PS=25000` | `hits_tb_golden_crrc_n7.vcd` |
+| `sim_phase_crrc` | core | `USE_SHAPER_CRRC USE_PHASE0=8` | `hits_tb_golden_phase_crrc.vcd` |
+| `sim_jitter_crrc` | core | `USE_SHAPER_CRRC USE_PHASE_SIGMA_PS=1000` | `hits_tb_golden_jitter_crrc.vcd` |
 | `bus` | bus | none (F34) | `hits_config_tb_golden.vcd` |
 | `bus_phase` | bus | `TB_PHASE` (fixed phase +8, F34) | `hits_config_tb_golden_phase.vcd` |
 | `bus_phase_csa` | bus | `TB_PHASE USE_SHAPER_CSA_CR4RC` | `hits_config_tb_golden_phase_csa.vcd` |

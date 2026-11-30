@@ -93,7 +93,7 @@ transition matrix of the generator.
 
 Each shaper reproduces the pulse of one front end, sampled at the rate of the
 readout, with the
-peak of a pulse equal to its energy. Table 3 describes the three.
+peak of a pulse equal to its energy. Table 3 describes the four.
 
 Table 3: the pulse shapes.
 
@@ -101,17 +101,53 @@ Table 3: the pulse shapes.
 |---|---|---|---|
 | `shaper_fenics_f34.v` | default | the FENICS front end of the Phase-II upgrade: its testbeam pulse, fitted with a 14-pole transfer function; FIR head of 13 taps and 5 IIR sections; shape error 0.026% of the peak; zero DC gain imposed | 7 cycles |
 | `shaper_csa_cr4rc.v` | `USE_SHAPER_CSA_CR4RC` | the generic pulse of the papers of the group: bi-exponential detector pulse, charge-sensitive amplifier (CSA) with a 51 ns feedback pole, unbuffered CR-4RC shaper with a 500 µs CR and four 5 ns RC stages; peak at 60.1 ns, full width at half maximum 114 ns; shape error 1e-7 of the peak | 5 cycles (1 with `USE_SHAPER_NO_PIPE`) |
+| `shaper_crrc.v` | `USE_SHAPER_CRRC` | the unipolar CR-RC^n family, h(t) = (t/nτ)^n e^(n(1 − t/nτ)), peak 1 at nτ, no undershoot; the order n (`CRRC_N`, 1 to 10) and τ (`CRRC_TAU_PS`, 1 to 200 ns) are chosen before synthesis, default n = 4, τ = 10 ns (peak at 40 ns, full width at half maximum 47 ns); one sample falls on the peak; n + 1 RC stages sampled exactly (an IIR of order n + 1); error against the exact pulse below 3e-3 ADC counts up to τ = 25 ns, 5e-3 up to 100 ns, 2e-2 at n = 10, τ = 200 ns; the cost grows with n and τ (Table 4); phase and jitter through `shaper_crrc_phase.v` | 5 cycles |
 | `shaper_fenics.v` | `USE_SHAPER_LEGACY` | the shaper HITS was born with: parallel IIR sections at a 2^10 scale, an older approximation of the FENICS response; over a long run its baseline settles about 5 ADC counts below the pedestal | 2 cycles |
 
 Latency is the delay from `event_bt` to `shaper_out`; it shifts the pulse train
 and does not change it. Two shapers at once stop the compilation with an
 `Unknown module type: ERROR_two_shapers_...` that names them.
 
+The CR-RC^n shaper takes its order and τ from two parameters of `hits` (or
+`hits_core`), `CRRC_N` and `CRRC_TAU_PS`, set before synthesis. Out of range,
+the compilation stops with an `ERROR_shaper_crrc_...` that names the parameter.
+For n = 7 and τ = 25 ns in Quartus:
+
+```tcl
+set_global_assignment -name VERILOG_MACRO "USE_SHAPER_CRRC=1"
+set_parameter -name CRRC_N 7
+set_parameter -name CRRC_TAU_PS 25000
+```
+
+With the example testbench, `-DUSE_SHAPER_CRRC -DUSE_CRRC_N=7
+-DUSE_CRRC_TAU_PS=25000` does the same.
+
+The pulse of this family has no undershoot, so the sum of its samples is not
+zero: the baseline rises with the occupancy by the mean energy per crossing
+times that sum (2.0 for n = 4, τ = 10 ns; 64 for n = 10, τ = 200 ns), and the
+pedestal and the ADC range need room for it.
+
+The coefficients and the widths come from n and τ, and so does the cost: the
+loop has (n + 1)(n + 2)/2 products and the output n + 1, each one DSP block
+while the state has 27 bits or fewer (up to τ = 25 ns). Table 4 gives the
+shaper alone on the DE10-Nano (Cyclone V 5CSEBA6U23I7, Quartus 23.1, slow
+100 °C corner); the rest of HITS takes 23 DSP blocks with F34.
+
+Table 4: the cost of the CR-RC^n shaper alone.
+
+| n | τ | ALMs | DSP blocks | Fmax |
+|---|---|---|---|---|
+| 4 | 10 ns | 310 | 20 | 84.8 MHz |
+| 7 | 25 ns | 486 | 37 | 77.2 MHz |
+| 10 | 10 ns | 888 | 67 | 73.1 MHz |
+| 4 | 100 ns | 734 | 48 | 49.1 MHz |
+
 ## Pulse phase
 
 A shaper reproduces the pulse sampled at one phase relative to the bunch
-crossing: 1.4128 ns for F34, 10.1 ns for CSA + CR-4RC. Two parameters move it,
-for these two shapers:
+crossing: 1.4128 ns for F34, 10.1 ns for CSA + CR-4RC, and for CR-RC^n the
+phase n τ mod 25 ns that puts one sample on the peak. Two parameters move it,
+for these three shapers:
 
 - `PHASE0` shifts every pulse of the channel by `PHASE0`/64 of the sampling
   period. It takes −32 to 31, so from half a period early to 31/64 of a period
@@ -143,6 +179,27 @@ different phases overlap without mixing. At the nominal phase the output equals
 the base shaper bit for bit. Compared with the exact pulse shifted by the same
 phase, the error is 2e-4 of the peak for F34 (the precision of F34 itself) and
 1e-7 for CSA + CR-4RC.
+
+The CR-RC^n shaper has its phase version too, `shaper_crrc_phase.v`, but it is
+not generated and has no `.mif`: its 64 phases are computed at elaboration from
+n and τ, like its other coefficients. A hit of phase φ is an impulse at φ from
+its bunch crossing, so it leaves in the n + 1 stages the exact voltages of that
+impulse: with φ ≤ 0 it enters on its own sample as e^-a a^j / j!, a = −φ/τ; with
+φ > 0 it enters on the next sample, with a = (25 ns − φ)/τ. When the pulse
+already starts on the sample before the one where the hit enters, that one
+sample is added directly to the output. Each hit carries its own coefficients
+into the stages, so pulses of different phases overlap without mixing. Compared
+with the exact pulse shifted by the same phase, the error is the same as without
+a phase: below 3.2e-3 ADC counts up to τ = 25 ns, 6.6e-3 at n = 10, τ = 200 ns.
+Its table is not loaded by the configuration bus (the shape is fixed by n and τ):
+a fixed phase changed at run time is the register `PHASE0`.
+
+On the DE10-Nano (shaper alone, the same conditions as Table 4) the phase version
+costs, for n = 4, τ = 10 ns, 554 ALMs, 26 DSP blocks and 5 M10K at 76.7 MHz,
+against 310 ALMs, 20 DSP blocks and no M10K at 84.8 MHz without it; for n = 7,
+τ = 25 ns, 888 ALMs, 46 DSP blocks and 7 M10K at 76.7 MHz; for n = 10, τ = 10 ns,
+1404 ALMs, 79 DSP blocks and 9 M10K at 70.9 MHz. The path that limits it goes
+from the table of phases, through the products of the hit, to the stages.
 
 The jitter draw is a xoshiro generator of its own (`XO_SEED_PHASE`, the long
 jump of 2^96 steps of `XO_SEED_HIT`) through the same Gaussian as the noise.
