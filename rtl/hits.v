@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 // SHAPER SELECTION (synthesis-time)
 //
-// The default is the F34 shaper, the FENICS Phase-II front end. Uncomment ONE
+// The default is the FENICS shaper, the Phase-II front end. Uncomment ONE
 // of the lines below to select another one, or define the macro externally
 // without touching this file:
 //
@@ -12,12 +12,12 @@
 //
 // The `define lines below ship commented out, so an external define always wins.
 //
-//   default (undefined)  : shaper_fenics_f34   - the FENICS Phase-II pulse: the
+//   default (undefined)  : shaper_fenics        - the FENICS Phase-II pulse: the
 //                                                40 MHz filter of the H(s) fitted
 //                                                to the FENICS testbeam pulse
 //                                                (13-tap FIR head + 5 IIR
 //                                                sections, zero DC gain imposed)
-//   USE_SHAPER_LEGACY    : shaper_fenics       - the shaper HITS was born with
+//   USE_SHAPER_LEGACY    : shaper_fenics_legacy - the shaper HITS was born with
 //                                                (parallel IIR sections), the
 //                                                default until 2026-10-01
 //   USE_SHAPER_CSA_CR4RC : shaper_csa_cr4rc    - the generic "paper" pulse
@@ -148,7 +148,7 @@ module hits
 	parameter NOISE_TYPE = (RNG_TYPE == "xoshiro") ? "gauss" : "tables",
 `endif
 	parameter MEM_GAUSS = "noise_gauss_s4.mif",
-	// PHASE of the pulse (2026-10-17), F34 and CSA + CR-4RC only. phi > 0 = the hit arrives later.
+	// PHASE of the pulse (2026-10-17), FENICS and CSA + CR-4RC only. phi > 0 = the hit arrives later.
 	// The phase is an index of 64 steps of 25/64 = 0.390625 ns: index 32 + PHASE0 + delta.
 	// PHASE0 = 0 and SIGMA_PS = 0 (the defaults) build the shaper of before, bit for bit and
 	// at the same cost; anything else builds the *_phase shaper (taps per hit from a ROM).
@@ -159,7 +159,7 @@ module hits
 	parameter [127:0] XO_SEED_PHASE  = {32'd3324829296, 32'd1325001476, 32'd2724274168, 32'd176110054},
 	// the Gaussian source of the draw: the sigma = 4 ADC noise ROM, read unrounded, 2^17 per z (2^-15 ADC)
 	parameter MEM_GAUSS_PHASE = "noise_gauss_s4.mif",
-	parameter MEM_PH_F34 = "shaper_fenics_f34_phase.mif",
+	parameter MEM_PH_FENICS = "shaper_fenics_phase.mif",
 	parameter MEM_PH_CSA = "shaper_csa_cr4rc_phase.mif",
 	// CR-RC^n shaper (USE_SHAPER_CRRC): order and tau of each stage, fixed at synthesis
 	parameter integer CRRC_N = 4,            // 1..10
@@ -200,7 +200,7 @@ localparam [1:0] CAPS_SHAPER = 2'd0;
 localparam integer PH_PIECES = 14;      // a phase word: 210 bits
 `endif
 // CAPS: 15:12 protocol version 1; 3 jitter (the table of 64 phases); 2 fixed phase by one
-// loaded set of coefficients; 1:0 the shaper (0 F34, 1 CSA + CR-4RC, 2 legacy, 3 CR-RC^n)
+// loaded set of coefficients; 1:0 the shaper (0 FENICS, 1 CSA + CR-4RC, 2 legacy, 3 CR-RC^n)
 localparam [15:0] CAPS = {4'd1, 8'd0, (JITTER != 0), (PHASE_SHAPER != 0 && JITTER == 0), CAPS_SHAPER};
 
 wire core_rst;
@@ -215,7 +215,7 @@ wire mem_we;
 wire [2:0] mem_sel;
 wire [11:0] mem_addr;
 wire [16*PH_PIECES-1:0] mem_wdata;
-// the core takes 210 bits, its widest word (F34): the word of hits_cfg cut or padded to it
+// the core takes 210 bits, its widest word (FENICS): the word of hits_cfg cut or padded to it
 wire [209:0] core_wdata;
 generate
 	if (16*PH_PIECES >= 210) begin : wdata_cut
@@ -296,7 +296,7 @@ hits_core
 	.SIGMA_PS(SIGMA_PS),
 	.XO_SEED_PHASE(XO_SEED_PHASE),
 	.MEM_GAUSS_PHASE(MEM_GAUSS_PHASE),
-	.MEM_PH_F34(MEM_PH_F34),
+	.MEM_PH_FENICS(MEM_PH_FENICS),
 	.MEM_PH_CSA(MEM_PH_CSA),
 	.CRRC_N(CRRC_N),
 	.CRRC_TAU_PS(CRRC_TAU_PS),

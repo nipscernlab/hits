@@ -6,7 +6,7 @@ Every choice of HITS is made when the design is built: a parameter of
 the memories) start from these choices
 ([Configuring HITS at run time](configuring.md)). With nothing set you get the default simulator, which
 is the configuration this manual describes unless it says otherwise: the xoshiro
-generator, the segmented energy spectrum, the F34 pulse shape at its nominal
+generator, the segmented energy spectrum, the FENICS pulse shape at its nominal
 phase, Gaussian noise with σ = 4 ADC counts and a rounding ADC.
 
 Table 1 lists the choices. [Parameters and macros](../reference/parameters.md)
@@ -17,7 +17,7 @@ Table 1: the build options.
 | Choice | Options | How to choose | Default |
 |---|---|---|---|
 | Random generator | `"xoshiro"`, `"round_robin"`, `"leap"` | parameter `RNG_TYPE` | `"xoshiro"` |
-| Pulse shape | F34, CSA + CR-4RC, legacy | macro `USE_SHAPER_CSA_CR4RC` or `USE_SHAPER_LEGACY` | F34 |
+| Pulse shape | FENICS, CSA + CR-4RC, legacy | macro `USE_SHAPER_CSA_CR4RC` or `USE_SHAPER_LEGACY` | FENICS |
 | Pulse phase | fixed phase, jitter per hit | parameters `PHASE0`, `SIGMA_PS` | none |
 | Energy spectrum | segmented inverse CDF (any spectrum in its ROM), three tables | parameter `MEM_SEG`; macro `USE_ENERGY_TABLES` | segmented, `energy_seg_default.mif` |
 | Noise | Gaussian σ = 4, tables σ = 4, tables σ = 8 | macro `USE_NOISE_TABLES` or `USE_NOISE_SIGMA8` | Gaussian σ = 4 |
@@ -99,10 +99,10 @@ Table 3: the pulse shapes.
 
 | Shaper | Selected by | Pulse | Latency |
 |---|---|---|---|
-| `shaper_fenics_f34.v` | default | the FENICS front end of the Phase-II upgrade: its testbeam pulse, fitted with a 14-pole transfer function; FIR head of 13 taps and 5 IIR sections; shape error 0.026% of the peak; zero DC gain imposed | 7 cycles |
+| `shaper_fenics.v` | default | the FENICS front end of the Phase-II upgrade: its testbeam pulse, fitted with a 14-pole transfer function; FIR head of 13 taps and 5 IIR sections; shape error 0.026% of the peak; zero DC gain imposed | 7 cycles |
 | `shaper_csa_cr4rc.v` | `USE_SHAPER_CSA_CR4RC` | the generic pulse of the papers of the group: bi-exponential detector pulse, charge-sensitive amplifier (CSA) with a 51 ns feedback pole, unbuffered CR-4RC shaper with a 500 µs CR and four 5 ns RC stages; peak at 60.1 ns, full width at half maximum 114 ns; shape error 1e-7 of the peak | 5 cycles (1 with `USE_SHAPER_NO_PIPE`) |
 | `shaper_crrc.v` | `USE_SHAPER_CRRC` | the unipolar CR-RC^n family, h(t) = (t/nτ)^n e^(n(1 − t/nτ)), peak 1 at nτ, no undershoot; the order n (`CRRC_N`, 1 to 10) and τ (`CRRC_TAU_PS`, 1 to 200 ns) are chosen before synthesis, default n = 4, τ = 10 ns (peak at 40 ns, full width at half maximum 47 ns); one sample falls on the peak; n + 1 RC stages sampled exactly (an IIR of order n + 1); error against the exact pulse below 3e-3 ADC counts up to τ = 25 ns, 5e-3 up to 100 ns, 2e-2 at n = 10, τ = 200 ns; the cost grows with n and τ (Table 4); phase and jitter through `shaper_crrc_phase.v` | 5 cycles |
-| `shaper_fenics.v` | `USE_SHAPER_LEGACY` | the shaper HITS was born with: parallel IIR sections at a 2^10 scale, an older approximation of the FENICS response; over a long run its baseline settles about 5 ADC counts below the pedestal | 2 cycles |
+| `shaper_fenics_legacy.v` | `USE_SHAPER_LEGACY` | the shaper HITS was born with: parallel IIR sections at a 2^10 scale, an older approximation of the FENICS response; over a long run its baseline settles about 5 ADC counts below the pedestal | 2 cycles |
 
 Latency is the delay from `event_bt` to `shaper_out`; it shifts the pulse train
 and does not change it. Two shapers at once stop the compilation with an
@@ -131,7 +131,7 @@ The coefficients and the widths come from n and τ, and so does the cost: the
 loop has (n + 1)(n + 2)/2 products and the output n + 1, each one DSP block
 while the state has 27 bits or fewer (up to τ = 25 ns). Table 4 gives the
 shaper alone on the DE10-Nano (Cyclone V 5CSEBA6U23I7, Quartus 23.1, slow
-100 °C corner); the rest of HITS takes 23 DSP blocks with F34.
+100 °C corner); the rest of HITS takes 23 DSP blocks with FENICS.
 
 Table 4: the cost of the CR-RC^n shaper alone.
 
@@ -145,7 +145,7 @@ Table 4: the cost of the CR-RC^n shaper alone.
 ## Pulse phase
 
 A shaper reproduces the pulse sampled at one phase relative to the bunch
-crossing: 1.4128 ns for F34, 10.1 ns for CSA + CR-4RC, and for CR-RC^n the
+crossing: 1.4128 ns for FENICS, 10.1 ns for CSA + CR-4RC, and for CR-RC^n the
 phase n τ mod 25 ns that puts one sample on the peak. Two parameters move it,
 for these three shapers:
 
@@ -170,14 +170,14 @@ shaper gives.
 
 With both at 0, the default, the shaper is the one described in Table 3, bit for
 bit and at the same cost. Otherwise the shaper is its phase version,
-`shaper_fenics_f34_phase.v` or `shaper_csa_cr4rc_phase.v`. It reads, for each
+`shaper_fenics_phase.v` or `shaper_csa_cr4rc_phase.v`. It reads, for each
 hit, the coefficients of that hit's phase from a table of 64 phases
 (`*_phase.mif`): the taps of the FIR head and, in the CSA + CR-4RC shaper, the
 input gains of the 51 ns and 41.5 ns sections. The head is in transposed form:
 each hit multiplies all the taps of its own phase when it enters, so pulses with
 different phases overlap without mixing. At the nominal phase the output equals
 the base shaper bit for bit. Compared with the exact pulse shifted by the same
-phase, the error is 2e-4 of the peak for F34 (the precision of F34 itself) and
+phase, the error is 2e-4 of the peak for FENICS (the precision of FENICS itself) and
 1e-7 for CSA + CR-4RC.
 
 The CR-RC^n shaper has its phase version too, `shaper_crrc_phase.v`, but it is

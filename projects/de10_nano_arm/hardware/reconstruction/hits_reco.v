@@ -30,12 +30,12 @@
 //
 // ⚠️⚠️ SHAPER COMBINATIONS: every estimator parameter below that is marked
 // MEASURED (EST_LATENCY, EST_K_EMPTY, EST_N_ANCHORS/recip.mem, EST_IA_INIT) was
-// measured for the F34 shaper (the simulator default). Combining USE_BASELINE_EST with the
+// measured for the FENICS shaper (the simulator default). Combining USE_BASELINE_EST with the
 // CSA+CR-4RC shaper (or the legacy one) compiles and runs, but is silently
 // MIS-ANCHORED: the CSA pulse has a different latency (5 cycles vs 7) and does
 // not vanish at gap+13 (about 1.5% of the peak remains, since it decays
 // geometrically instead of ending with a FIR head), so anchors carry pulse
-// residue and bias the baseline. No error is raised anywhere; the F34+estimator
+// residue and bias the baseline. No error is raised anywhere; the FENICS+estimator
 // build was the only one with a golden (hits_reco_tb_golden_est.vcd).
 // Re-calibrating for another shaper is a measurement campaign, not a
 // parameter tweak (F15 recipe): changing K_EMPTY changes the anchor count,
@@ -107,10 +107,10 @@ module hits_reco
 	parameter EST_N_ANCHORS      = 654,           // anchors per orbit (from the MASK)
 	parameter EST_WS         = 14,            // shape word width
 	parameter EST_K_EMPTY    = 13,            // empty slots before a sample is an anchor
-	// ⚠️ Tracks the SHAPER latency (F34 latency minus 1): it was 2, became 3
-	// when the F34 shaper gained an output pipeline stage (01_Timing_40MHz,
+	// ⚠️ Tracks the SHAPER latency (FENICS latency minus 1): it was 2, became 3
+	// when the FENICS shaper gained an output pipeline stage (01_Timing_40MHz,
 	// 2026-07-21), and 6 when it gained three more stages on 2026-10-01
-	// (F34 latency 7). Re-measure
+	// (FENICS latency 7). Re-measure
 	// if the shaper latency changes again (F15 recipe: correlate event_bt with
 	// shaper_out, and check the ADC mean vs distance-since-last-filled-slot).
 	parameter EST_LATENCY   = 6,             // shaper pipeline delay, in samples

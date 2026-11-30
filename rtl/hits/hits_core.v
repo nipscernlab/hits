@@ -14,7 +14,7 @@
 // The full front-end signal chain of the calorimeter readout, one sample per
 // 25 ns clock cycle: pseudo-random hit generation gated by the bunch-train
 // mask, energy amplitudes from the measured distribution, analog pulse shaping
-// (the selected shaper, F34 by default), electronic noise, and digitization (pedestal offset + clip to the
+// (the selected shaper, FENICS by default), electronic noise, and digitization (pedestal offset + clip to the
 // ADC range). The digitized sample `shaper_clip` IS the simulator output.
 //
 // The pole-zero cancellation (PZC) is NOT part of the simulator: it is a
@@ -77,7 +77,7 @@ module hits_core
 	parameter NOISE_TYPE = (RNG_TYPE == "xoshiro") ? "gauss" : "tables",
 `endif
 	parameter MEM_GAUSS = "noise_gauss_s4.mif",
-	// PHASE of the pulse (2026-10-17), F34 and CSA + CR-4RC only. phi > 0 = the hit arrives later.
+	// PHASE of the pulse (2026-10-17), FENICS and CSA + CR-4RC only. phi > 0 = the hit arrives later.
 	// The phase is an index of 64 steps of 25/64 = 0.390625 ns: index 32 + PHASE0 + delta.
 	// PHASE0 = 0 and SIGMA_PS = 0 (the defaults) build the shaper of before, bit for bit and
 	// at the same cost; anything else builds the *_phase shaper (taps per hit from a ROM).
@@ -93,7 +93,7 @@ module hits_core
 	parameter [127:0] XO_SEED_PHASE  = {32'd3324829296, 32'd1325001476, 32'd2724274168, 32'd176110054},
 	// the Gaussian source of the draw: the sigma = 4 ADC noise ROM, read unrounded, 2^17 per z (2^-15 ADC)
 	parameter MEM_GAUSS_PHASE = "noise_gauss_s4.mif",
-	parameter MEM_PH_F34 = "shaper_fenics_f34_phase.mif",
+	parameter MEM_PH_FENICS = "shaper_fenics_phase.mif",
 	parameter MEM_PH_CSA = "shaper_csa_cr4rc_phase.mif",
 	// CR-RC^n shaper (USE_SHAPER_CRRC): the order N and the tau of each stage, fixed at
 	// synthesis; h(t) = (t/(N tau))^N exp(N(1 - t/(N tau))). N 1..10, tau 1..200 ns.
@@ -113,7 +113,7 @@ module hits_core
 	// write port into the memories, used only in reset: mem_sel 0 = bunch-train mask (bit 0),
 	// 1 = energy spectrum (70 bits), 2 = noise Gaussian (46 bits), 3 = jitter Gaussian (46 bits),
 	// 4 = table of the 64 phases (with the jitter), 5 = the one set of coefficients of the fixed
-	// phase (no jitter); a phase word is 192 bits (CSA) or 210 (F34)
+	// phase (no jitter); a phase word is 192 bits (CSA) or 210 (FENICS)
 	input mem_we,
 	input [2:0] mem_sel,
 	input [11:0] mem_addr,
@@ -367,7 +367,7 @@ if (PHASE_SHAPER) begin : erro_phase_legacy
 	ERROR_the_legacy_shaper_has_no_phase e_ph ();
 end
 endgenerate
-shaper_fenics
+shaper_fenics_legacy
 #(
 	.BITS_IN(ENG_OUT_BITS),
 	.G_OUT_LOG(10)
@@ -379,17 +379,17 @@ shaper_fenics
 	.out(shaper_out)
 );
 `else
-// F34 shaper (DEFAULT): 13-tap FIR head + 5 IIR sections (3 leaky, 2 coupled), derived
+// FENICS shaper (DEFAULT): 13-tap FIR head + 5 IIR sections (3 leaky, 2 coupled), derived
 // from a 14-pole transfer function of the FENICS front end. Zero DC gain is
 // imposed rather than fitted, so it cannot produce a baseline sag the real
 // front end does not have. Needs a reset, like the other two.
 generate
 if (PHASE_SHAPER) begin : g_phase
-	shaper_fenics_f34_phase
+	shaper_fenics_phase
 	#(
 		.BITS_IN(ENG_OUT_BITS),
 		.G_OUT_LOG(10),
-		.MEM_PH(MEM_PH_F34),
+		.MEM_PH(MEM_PH_FENICS),
 		.COEF_SRC(JITTER ? "table" : "one"),   // jitter: the 64 phases; fixed phase: one set
 		.PHASE0(PHASE0)
 	)sf
@@ -404,7 +404,7 @@ if (PHASE_SHAPER) begin : g_phase
 		.out(shaper_out)
 	);
 end else begin : g_base
-	shaper_fenics_f34
+	shaper_fenics
 	#(
 		.BITS_IN(ENG_OUT_BITS),
 		.G_OUT_LOG(10)

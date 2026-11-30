@@ -1,5 +1,5 @@
 # HITS configured from a menu on SAPHO, with a PS/2 keyboard and a VGA screen, on the
-# DE2-115 (issue #14). hits is the default build (F34 pulse, no phase), as in sim/.
+# DE2-115 (issue #14). hits is the default build (FENICS pulse, no phase), as in sim/.
 set_global_assignment -name FAMILY "Cyclone IV E"
 set_global_assignment -name DEVICE EP4CE115F29C7
 set_global_assignment -name TOP_LEVEL_ENTITY top_hits_de2_115
@@ -44,9 +44,9 @@ set_global_assignment -name VERILOG_FILE ../../rtl/components/shaper/shaper_csa_
 set_global_assignment -name VERILOG_FILE ../../rtl/components/shaper/shaper_crrc.v
 set_global_assignment -name VERILOG_FILE ../../rtl/components/shaper/shaper_crrc_phase.v
 set_global_assignment -name VERILOG_FILE ../../rtl/components/shaper/shaper_csa_cr4rc_phase.v
+set_global_assignment -name VERILOG_FILE ../../rtl/components/shaper/shaper_fenics_legacy.v
 set_global_assignment -name VERILOG_FILE ../../rtl/components/shaper/shaper_fenics.v
-set_global_assignment -name VERILOG_FILE ../../rtl/components/shaper/shaper_fenics_f34.v
-set_global_assignment -name VERILOG_FILE ../../rtl/components/shaper/shaper_fenics_f34_phase.v
+set_global_assignment -name VERILOG_FILE ../../rtl/components/shaper/shaper_fenics_phase.v
 # pins (DE2-115 User Manual, Terasic, v2.3): Table 4-5 clock, 4-2 push-buttons, 4-3 LEDs,
 # 4-19 PS/2, 4-16 ADV7123. KEY and LEDG are on the banks of JP7, 2.5 V by default.
 set_location_assignment PIN_Y2 -to CLOCK_50

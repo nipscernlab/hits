@@ -119,8 +119,8 @@ Table 1: the lean `hits` against `hits_bus` (the fixed phase and the jitter not 
 
 | Configuration | Top | ALMs | Registers | M10K | DSP | Fmax |
 |---|---|---|---|---|---|---|
-| default (F34) | lean `hits` | 1762 | 1769 | 7 | 3 | 82.8 MHz |
-| default (F34) | `hits_bus` | 1807 | 1947 | 7 | 3 | 82.3 MHz |
+| default (FENICS) | lean `hits` | 1762 | 1769 | 7 | 3 | 82.8 MHz |
+| default (FENICS) | `hits_bus` | 1807 | 1947 | 7 | 3 | 82.3 MHz |
 | revised paper (CSA + CR-4RC, Lorenzetti) | lean `hits` | 917 | 1172 | 7 | 23 | 75.7 MHz |
 | revised paper (CSA + CR-4RC, Lorenzetti) | `hits_bus` | 935 | 1315 | 7 | 23 | 80.0 MHz |
 

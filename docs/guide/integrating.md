@@ -56,7 +56,7 @@ synchronously.
 ## Latency
 
 From an energy in `event_bt` to its pulse in `shaper_out` there is a fixed
-latency that depends on the shaper: 7 cycles for F34, 5 for CSA + CR-4RC (1 with
+latency that depends on the shaper: 7 cycles for FENICS, 5 for CSA + CR-4RC (1 with
 `USE_SHAPER_NO_PIPE`), 2 for the legacy shaper. The ADC adds one register.
 Latency only delays the pulse train.
 
@@ -92,7 +92,7 @@ Table 1: the memory files each part of the core reads.
 | `energy_icdf_paper_0..2.mif` | `energy/energy_icdf.v` | the energy tables |
 | `noise_gauss_s4.mif` | `noise/noise_gauss.v` | Gaussian noise; also the jitter draw when `JITTER` = 1 |
 | `noise_s4_icdf0..2.mif`, `noise_s8_icdf0..2.mif` | `noise/noise_icdf.v` | the noise tables |
-| `shaper_fenics_f34_phase.mif` | `shaper/shaper_fenics_f34_phase.v` | F34 with a phase |
+| `shaper_fenics_phase.mif` | `shaper/shaper_fenics_phase.v` | FENICS with a phase |
 | `shaper_csa_cr4rc_phase.mif` | `shaper/shaper_csa_cr4rc_phase.v` | CSA + CR-4RC with a phase |
 
 The paths are relative to `rtl/components/`. The memories that the bus can
@@ -114,16 +114,16 @@ Table 2: resources of the core without the bus (today, `hits_core`).
 
 | Build | Quartus, Cyclone V | Vivado, Zynq-7010 |
 |---|---|---|
-| default (F34) | 1751 ALMs, 1785 registers, 3 DSP, 7 M10K, 84.7 MHz | 3144 LUTs, 1733 FFs, 28 DSP, 1 RAMB36 + 2 RAMB18, 64.5 MHz |
-| F34, jitter σ = 1 ns | 1913 ALMs, 2287 registers, 20 DSP, 15 M10K, 86.3 MHz | |
-| F34, fixed phase only | 1707 ALMs, 1972 registers, 18 DSP, 13 M10K, 84.6 MHz | |
+| default (FENICS) | 1751 ALMs, 1785 registers, 3 DSP, 7 M10K, 84.7 MHz | 3144 LUTs, 1733 FFs, 28 DSP, 1 RAMB36 + 2 RAMB18, 64.5 MHz |
+| FENICS, jitter σ = 1 ns | 1913 ALMs, 2287 registers, 20 DSP, 15 M10K, 86.3 MHz | |
+| FENICS, fixed phase only | 1707 ALMs, 1972 registers, 18 DSP, 13 M10K, 84.6 MHz | |
 | CSA + CR-4RC | 883 ALMs, 1155 registers, 23 DSP, 7 M10K, 83.5 MHz | |
 | CSA + CR-4RC, jitter σ = 1 ns | 1186 ALMs, 1612 registers, 30 DSP, 14 M10K, 71.7 MHz | 2352 LUTs, 1620 FFs, 35 DSP, 3 RAMB36 + 5 RAMB18, 69.4 MHz |
 
 The jitter draw changed on 2026-10-28 (issue #8: it reads the Gaussian before
 its rounding). Measured that day with the recipe of Table 2, on the core with
 the write ports of the bus, before and after the change: CSA + CR-4RC 1329 and
-1324 ALMs, 78.7 and 77.8 MHz; F34 2073 and 2076 ALMs, 80.8 and 86.0 MHz; Vivado,
+1324 ALMs, 78.7 and 77.8 MHz; FENICS 2073 and 2076 ALMs, 80.8 and 86.0 MHz; Vivado,
 CSA + CR-4RC, 2369 and 2388 LUTs, 73.2 and 73.1 MHz; the same DSP and memory
 blocks in all. The change costs no measurable logic or speed; the differences are
 those of placement.
@@ -137,7 +137,7 @@ as before the bus existed; with the bus on the GPIO headers, registered at the
 pins, it takes 839 ALMs, 1386 registers, 7 M10K, 23 DSP and 46 pins, at 82.8 MHz
 in the worst corner (2026-10-22).
 
-The F34 shaper is built from shifts and adds: its constant multiplications are
+The FENICS shaper is built from shifts and adds: its constant multiplications are
 forced into logic (`multstyle = "logic"`), which keeps the default build at 3 DSP
 blocks in Quartus. Vivado has its own attribute for this (`use_dsp`) and does
 not act on `multstyle`, which is why the default build takes 28 DSP slices there

@@ -50,7 +50,7 @@ hits #(
     .MEM_SEG   ({RTL, "/components/energy/energy_seg_default.mif"}),
     .MEM_GAUSS ({RTL, "/components/noise/noise_gauss_s4.mif"}),
     .MEM_GAUSS_PHASE({RTL, "/components/noise/noise_gauss_s4.mif"}),
-    .MEM_PH_F34({RTL, "/components/shaper/shaper_fenics_f34_phase.mif"}),
+    .MEM_PH_FENICS({RTL, "/components/shaper/shaper_fenics_phase.mif"}),
     .MEM_PH_CSA({RTL, "/components/shaper/shaper_csa_cr4rc_phase.mif"}),
     .MEM_NOISE0({RTL, "/components/noise/noise_s4_icdf0.mif"}),
     .MEM_NOISE1({RTL, "/components/noise/noise_s4_icdf1.mif"}),

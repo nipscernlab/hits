@@ -9,7 +9,7 @@
 // (YANC_LINK_SYNC 0), and the bus through the adapter, with no synchronizer.
 // Each side of a link synchronizes the bit of the other: SAPHO those of the blocks,
 // the blocks (LINK_SYNC = 0, their default) those of SAPHO.
-// hits is the default build (F34 pulse, no phase), as in the simulation.
+// hits is the default build (FENICS pulse, no phase), as in the simulation.
 //
 // Reset: KEY[0] (0 when pressed) or the PLL not locked. Asserted at once and
 // released synchronously, two edges later, in each clock domain.
@@ -88,7 +88,7 @@ module top_hits_de2_115 (
         .MEM_SEG   ({RTL, "/components/energy/energy_seg_default.mif"}),
         .MEM_GAUSS ({RTL, "/components/noise/noise_gauss_s4.mif"}),
         .MEM_GAUSS_PHASE({RTL, "/components/noise/noise_gauss_s4.mif"}),
-        .MEM_PH_F34({RTL, "/components/shaper/shaper_fenics_f34_phase.mif"}),
+        .MEM_PH_FENICS({RTL, "/components/shaper/shaper_fenics_phase.mif"}),
         .MEM_PH_CSA({RTL, "/components/shaper/shaper_csa_cr4rc_phase.mif"}),
         .MEM_NOISE0({RTL, "/components/noise/noise_s4_icdf0.mif"}),
         .MEM_NOISE1({RTL, "/components/noise/noise_s4_icdf1.mif"}),

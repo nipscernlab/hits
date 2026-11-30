@@ -56,7 +56,7 @@ PROJECTS = {
 }
 
 # name: (project, macros, golden)
-# The default simulator is xoshiro + F34 shaper + segmented energy + Gaussian noise, sigma = 4 (no macro).
+# The default simulator is xoshiro + FENICS shaper + segmented energy + Gaussian noise, sigma = 4 (no macro).
 BUILDS = {
     # HITS alone, default generator (RNG_TYPE = "xoshiro")
     "sim":           ("core", [], "hits_tb_golden.vcd"),
@@ -113,7 +113,7 @@ BUILDS = {
     # the configuration bus: memories loaded and scalars set through the bus equal to a
     # hits built with them (2026-10-21)
     "bus":           ("bus", [], "hits_config_tb_golden.vcd"),
-    # the fixed phase by one loaded set of coefficients (2026-10-21), F34 and CSA
+    # the fixed phase by one loaded set of coefficients (2026-10-21), FENICS and CSA
     "bus_phase":     ("bus", ["TB_PHASE"], "hits_config_tb_golden_phase.vcd"),
     "bus_phase_csa": ("bus", ["TB_PHASE", "USE_SHAPER_CSA_CR4RC"], "hits_config_tb_golden_phase_csa.vcd"),
     # the jitter on the CSA shaper, its tables loaded through the bus
