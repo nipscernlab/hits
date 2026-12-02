@@ -77,7 +77,7 @@ module hits_core
 	parameter NOISE_TYPE = (RNG_TYPE == "xoshiro") ? "gauss" : "tables",
 `endif
 	parameter MEM_GAUSS = "noise_gauss_s4.mif",
-	// PHASE of the pulse (2026-10-17), FENICS and CSA + CR-4RC only. phi > 0 = the hit arrives later.
+	// PHASE of the pulse (2026-10-17), FENICS, CSA + CR-4RC, CR-RC^n and LAr. phi > 0 = the hit arrives later.
 	// The phase is an index of 64 steps of 25/64 = 0.390625 ns: index 32 + PHASE0 + delta.
 	// PHASE0 = 0 and SIGMA_PS = 0 (the defaults) build the shaper of before, bit for bit and
 	// at the same cost; anything else builds the *_phase shaper (taps per hit from a ROM).
@@ -98,7 +98,13 @@ module hits_core
 	// CR-RC^n shaper (USE_SHAPER_CRRC): the order N and the tau of each stage, fixed at
 	// synthesis; h(t) = (t/(N tau))^N exp(N(1 - t/(N tau))). N 1..10, tau 1..200 ns.
 	parameter integer CRRC_N = 4,
-	parameter integer CRRC_TAU_PS = 10000
+	parameter integer CRRC_TAU_PS = 10000,
+	// LAr shaper (USE_SHAPER_LAR): the region, fixed at synthesis, picks its table of 64
+	// phases, LAR_DIR shaper_lar_<LAR_REGION>.mif (rtl/components/shaper/lar/). Regions:
+	// EMB_PS, EMB_1..3, EMEC_PS, EMEC_1..3, HEC_0..3, FCal_1..3.
+	parameter LAR_REGION = "EMB_2",
+	parameter LAR_DIR = "",
+	parameter MEM_PH_LAR = {LAR_DIR, "shaper_lar_", LAR_REGION, ".mif"}
 )
 (
 	input clk, rst,
@@ -258,6 +264,20 @@ endgenerate
 	ERROR_two_shapers_USE_SHAPER_LEGACY_and_USE_SHAPER_F34_pick_one e_sh2 ();
   `endif
 `endif
+`ifdef USE_SHAPER_LAR
+  `ifdef USE_SHAPER_CSA_CR4RC
+	ERROR_two_shapers_USE_SHAPER_LAR_and_USE_SHAPER_CSA_CR4RC_pick_one e_sh6 ();
+  `endif
+  `ifdef USE_SHAPER_CRRC
+	ERROR_two_shapers_USE_SHAPER_LAR_and_USE_SHAPER_CRRC_pick_one e_sh7 ();
+  `endif
+  `ifdef USE_SHAPER_LEGACY
+	ERROR_two_shapers_USE_SHAPER_LAR_and_USE_SHAPER_LEGACY_pick_one e_sh8 ();
+  `endif
+  `ifdef USE_SHAPER_F34
+	ERROR_two_shapers_USE_SHAPER_LAR_and_USE_SHAPER_F34_pick_one e_sh9 ();
+  `endif
+`endif
 `ifdef USE_SHAPER_CRRC
   `ifdef USE_SHAPER_CSA_CR4RC
 	ERROR_two_shapers_USE_SHAPER_CRRC_and_USE_SHAPER_CSA_CR4RC_pick_one e_sh3 ();
@@ -359,6 +379,26 @@ end else begin : g_base
 	);
 end
 endgenerate
+`elsif USE_SHAPER_LAR
+// LAr shaper: the RTM physics wave of one region of the ATLAS liquid-argon calorimeter
+// (issue #46), a 32-tap FIR at 25 ns whose taps come, hit by hit, from the table of
+// the 64 phases of the region (MEM_PH_LAR). One module with and without a phase: the
+// index is 32 + phase0 (the register PHASE0) or the draw of the jitter. Peak = 1 (at
+// scale 2**G_OUT_LOG) on sample 2 at phase 32; latency 4; needs a reset. The table is
+// not loaded by the bus (vectors 4 and 5 do not exist).
+shaper_lar
+#(
+	.BITS_IN(ENG_OUT_BITS),
+	.G_OUT_LOG(10),
+	.MEM_PH(MEM_PH_LAR)
+)sf
+(
+	.clock(clk),
+	.rst(rst),
+	.in(event_bt),
+	.phase(ph_idx),
+	.out(shaper_out)
+);
 `elsif USE_SHAPER_LEGACY
 // Legacy shaper: the parallel IIR sections HITS was born with (the default
 // until 2026-10-01). Selected by USE_SHAPER_LEGACY. It has no phase.

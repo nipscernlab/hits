@@ -15,6 +15,7 @@ Table 1: the generated files of `rtl/components/`.
 | `shaper/shaper_csa_cr4rc_phase.v`, `.mif` | CSA + CR-4RC with its head and two gains read from a table of 64 phases | `gerar_fase.py`, design study F07 |
 | `energy/energy_seg_default.mif`, `energy_seg_lorenzetti.mif` | the segmented inverse CDF of each energy spectrum | integer model of `energy_seg.v`, research on the channel (2026-10) |
 | `noise/noise_gauss_s4.mif` | the segmented inverse CDF of the Gaussian noise | research on the electronic noise (2026-10) |
+| `shaper/lar/shaper_lar_<region>.mif` | the 64 phases × 32 taps of the LAr pulse of each region | `shaper/lar/make_lar.py`, in this repository, from the measured waves in `shaper/lar/waves/` (`shaper/lar/README.md`) |
 | `random/xoshiro_jump.py` (a script, not generated) | prints the xoshiro seeds of each channel and checks the jumps | in this repository |
 
 The generators and the studies are kept in the research archive of the
@@ -22,6 +23,10 @@ laboratory, outside this repository, together with the measurements that
 justify each number. The energy and noise tables of the first paper
 (`energy_icdf_paper_*.mif`, `noise_s*_icdf*.mif`) come from that paper and are
 not generated again.
+
+The LAr tables are the exception: their generator and their inputs, the RTM waves
+extracted from the public ATLAS conditions database, are in `rtl/components/shaper/lar/`,
+so `python make_lar.py` there writes them again.
 
 Until 2026-11-30 the FENICS files were called `shaper_fenics_f34.v`,
 `shaper_fenics_f34_phase.v` and `.mif`, after the number of the design study

@@ -18,8 +18,8 @@ Table 1: the parameters that choose the simulator.
 | `OCC_BYPASS` | 0 | 1: a hit on every filled bunch crossing (at power-up; register `MODE`) |
 | `BUNCH_TRAIN_ACTIVE` | 1 | 0: no bunch-train mask, every crossing filled (at power-up; register `MODE`) |
 | `MEM_SEG` | `"energy_seg_default.mif"` | ROM of the energy spectrum (segmented inverse CDF) |
-| `PHASE0` | 0 | fixed phase of the pulse, in steps of 1/64 of the sampling period, −32 to 31 (FENICS, CSA + CR-4RC and CR-RC^n); with the jitter, the value at power-up of the register `PHASE0` |
-| `SIGMA_PS` | 0 | jitter per hit, σ in ps, 0 to 12500, Gaussian without cut (FENICS, CSA + CR-4RC and CR-RC^n); the value at power-up of the register `SIGMA` |
+| `PHASE0` | 0 | fixed phase of the pulse, in steps of 1/64 of the sampling period, −32 to 31 (FENICS, CSA + CR-4RC, CR-RC^n and LAr); with the jitter, the value at power-up of the register `PHASE0` |
+| `SIGMA_PS` | 0 | jitter per hit, σ in ps, 0 to 12500, Gaussian without cut (FENICS, CSA + CR-4RC, CR-RC^n and LAr); the value at power-up of the register `SIGMA` |
 | `XO_SEED_HIT` | one fixed seed | xoshiro state of the hit draw, `{s3, s2, s1, s0}` |
 | `XO_SEED_ENERGY` | the jump of 2^64 of `XO_SEED_HIT` | xoshiro state of the energy draw |
 | `XO_SEED_NOISE` | the jump of 2 × 2^64 of `XO_SEED_HIT` | xoshiro state of the noise draw |
@@ -48,6 +48,8 @@ Table 2: the parameters that size the datapath or name files.
 | `MEM_PH_CSA` | `"shaper_csa_cr4rc_phase.mif"` | the 64-phase table of CSA + CR-4RC |
 | `CRRC_N` | 4 | order n of the CR-RC^n shaper, 1 to 10 (`USE_SHAPER_CRRC`) |
 | `CRRC_TAU_PS` | 10000 | τ of each stage of the CR-RC^n shaper, in ps, 1000 to 200000 (`USE_SHAPER_CRRC`) |
+| `LAR_REGION` | `"EMB_2"` | region of the LAr shaper: EMB_PS, EMB_1 to EMB_3, EMEC_PS, EMEC_1 to EMEC_3, HEC_0 to HEC_3, FCal_1 to FCal_3 (`USE_SHAPER_LAR`) |
+| `LAR_DIR` | `""` | folder of the LAr tables, prefixed to `shaper_lar_<LAR_REGION>.mif` (`rtl/components/shaper/lar/`) |
 
 Table 3: the parameters of the configuration bus.
 
@@ -69,6 +71,7 @@ Table 4: the macros read by `rtl/`.
 |---|---|
 | `USE_SHAPER_CSA_CR4RC` | the CSA + CR-4RC shaper |
 | `USE_SHAPER_CRRC` | the CR-RC^n shaper, order `CRRC_N` and τ `CRRC_TAU_PS`; with a phase, `shaper_crrc_phase.v` |
+| `USE_SHAPER_LAR` | the LAr shaper of the region `LAR_REGION`, with and without a phase |
 | `USE_SHAPER_LEGACY` | the legacy shaper (no phase) |
 | `USE_SHAPER_F34` | the default shaper, accepted for older command lines |
 | `USE_SHAPER_NO_PIPE` | the CSA + CR-4RC shaper without its pipeline, latency 1 (no phase) |
@@ -81,7 +84,8 @@ The testbench `verification/testbenches/hits_tb.v` also reads `USE_RNG_ROUND_ROB
 `USE_RNG_LEAP` (they set `RNG_TYPE`), `USE_ENERGY_LORENZETTI` (it sets `MEM_SEG`
 to the Lorenzetti spectrum and the occupancy to 65530),
 `USE_PHASE0=<n>` (`PHASE0`), `USE_PHASE_SIGMA_PS=<ps>` (`SIGMA_PS`), `USE_CRRC_N=<n>`
-(`CRRC_N`), `USE_CRRC_TAU_PS=<ps>` (`CRRC_TAU_PS`) and `USE_OCC_PAPER`
+(`CRRC_N`), `USE_CRRC_TAU_PS=<ps>` (`CRRC_TAU_PS`), `USE_LAR_REGION="<region>"`
+(`LAR_REGION`) and `USE_OCC_PAPER`
 (the occupancies 25/128 and 80/128 of the `paper` build). The bus testbench
 `verification/testbenches/hits_config_tb.v` reads `TB_PHASE` (a fixed phase
 loaded as one set of coefficients), `TB_JITTER` (the jitter, with its tables)

@@ -95,18 +95,22 @@ Table 2: the registers.
 | 11 | `MEM_DATA` | write | 16 | the next 16 bits of the vector |
 
 `PHASE0` and `SIGMA` act only when the jitter is synthesized, except that with
-the CR-RC^n shaper `PHASE0` also sets the fixed phase: its phases are computed
-at synthesis and not loaded, so vectors 4 and 5 do not exist for it. `SIGMA` holds
+the CR-RC^n and LAr shapers `PHASE0` also sets the fixed phase: their phases are
+fixed at synthesis and not loaded, so vectors 4 and 5 do not exist for them
+(the CR-RC^n shaper takes `PHASE0` only when built with a phase; the LAr shaper
+always). `SIGMA` holds
 `K = floor((σ × 4096 + 3125) / 6250)`, with σ in ps: σ = 1 ns is `K` = 655.
 
 Table 3: the bits of `CAPS`.
 
 | Bits | Meaning |
 |---|---|
-| 1:0 | the shaper: 0 = FENICS, 1 = CSA + CR-4RC, 2 = legacy, 3 = CR-RC^n |
-| 2 | fixed phase by a loaded set of coefficients |
-| 3 | jitter per hit (the table of 64 phases) |
-| 11:4 | reserved, 0 |
+| 1:0 | the shaper: 0 = FENICS, 1 = CSA + CR-4RC, 2 = legacy, 3 = CR-RC^n; 0 with bit 4: LAr |
+| 2 | fixed phase by a loaded set of coefficients (vector 5: FENICS and CSA + CR-4RC only) |
+| 3 | jitter per hit (the register `SIGMA` acts) |
+| 4 | the LAr shaper |
+| 8:5 | the LAr region: 0 EMB_PS, 1 to 3 EMB_1 to EMB_3, 4 EMEC_PS, 5 to 7 EMEC_1 to EMEC_3, 8 to 11 HEC_0 to HEC_3, 12 to 14 FCal_1 to FCal_3 |
+| 11:9 | reserved, 0 |
 | 15:12 | version of the protocol: 1 |
 
 ## The values at power-up

@@ -110,6 +110,11 @@ BUILDS = {
     "sim_phase_crrc":  ("core", ["USE_SHAPER_CRRC", "USE_PHASE0=8"], "hits_tb_golden_phase_crrc.vcd"),
     "sim_jitter_crrc": ("core", ["USE_SHAPER_CRRC", "USE_PHASE_SIGMA_PS=1000"],
                         "hits_tb_golden_jitter_crrc.vcd"),
+    "sim_lar":       ("core", ["USE_SHAPER_LAR"], "hits_tb_golden_lar.vcd"),
+    "sim_lar_fcal1": ("core", ["USE_SHAPER_LAR", 'USE_LAR_REGION="FCal_1"'], "hits_tb_golden_lar_fcal1.vcd"),
+    "sim_phase_lar":  ("core", ["USE_SHAPER_LAR", "USE_PHASE0=8"], "hits_tb_golden_phase_lar.vcd"),
+    "sim_jitter_lar": ("core", ["USE_SHAPER_LAR", "USE_PHASE_SIGMA_PS=1000"],
+                       "hits_tb_golden_jitter_lar.vcd"),
     # the configuration bus: memories loaded and scalars set through the bus equal to a
     # hits built with them (2026-10-21)
     "bus":           ("bus", [], "hits_config_tb_golden.vcd"),
