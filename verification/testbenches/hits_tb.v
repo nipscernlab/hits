@@ -40,6 +40,8 @@
 // CR-RC^n (USE_SHAPER_CRRC): -DUSE_CRRC_N=<order> and -DUSE_CRRC_TAU_PS=<ps> set
 // CRRC_N and CRRC_TAU_PS; without them, N = 4 and tau = 10 ns.
 //
+// LAr (USE_SHAPER_LAR): -DUSE_LAR_REGION=\"<region>\" sets LAR_REGION; without it, EMB_2.
+//
 // - 40 MHz clock (25 ns period), like a collider bunch clock;
 // - short reset at the start;
 // - occupancy starts at 25% and steps to 75% halfway through (25/128 and
@@ -143,6 +145,10 @@ module hits_tb;
         .MEM_GAUSS_PHASE({RTL_DIR, "/components/noise/noise_gauss_s4.mif"}),
         .MEM_PH_FENICS({RTL_DIR, "/components/shaper/shaper_fenics_phase.mif"}),
         .MEM_PH_CSA({RTL_DIR, "/components/shaper/shaper_csa_cr4rc_phase.mif"}),
+`ifdef USE_LAR_REGION           // with USE_SHAPER_LAR: -DUSE_LAR_REGION=\"<region>\"
+        .LAR_REGION(`USE_LAR_REGION),
+`endif
+        .LAR_DIR   ({RTL_DIR, "/components/shaper/lar/"}),
 `ifdef USE_NOISE_SIGMA8          // regression build paper
         .MEM_NOISE0({RTL_DIR, "/components/noise/noise_s8_icdf0.mif"}),
         .MEM_NOISE1({RTL_DIR, "/components/noise/noise_s8_icdf1.mif"}),

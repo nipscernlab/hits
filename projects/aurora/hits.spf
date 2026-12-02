@@ -131,6 +131,11 @@
         "isTopLevel": false
       },
       {
+        "name": "shaper_lar.v",
+        "path": "..\\..\\rtl\\components\\shaper\\shaper_lar.v",
+        "isTopLevel": false
+      },
+      {
         "name": "shaper_csa_cr4rc_phase.v",
         "path": "..\\..\\rtl\\components\\shaper\\shaper_csa_cr4rc_phase.v",
         "isTopLevel": false

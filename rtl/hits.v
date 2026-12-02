@@ -27,6 +27,10 @@
 //                                                order CRRC_N and tau CRRC_TAU_PS
 //                                                chosen before synthesis (default
 //                                                N = 4, tau = 10 ns, peak 40 ns)
+//   USE_SHAPER_LAR       : shaper_lar          - the ATLAS LAr pulse of one region
+//                                                (RTM physics wave, 32-tap FIR),
+//                                                region LAR_REGION chosen before
+//                                                synthesis (default EMB_2)
 //
 // USE_SHAPER_F34 is still accepted and selects the default, so older commands
 // keep building the same circuit; combining it with another shaper is an error.
@@ -39,6 +43,7 @@
 //`define USE_SHAPER_LEGACY
 //`define USE_SHAPER_CSA_CR4RC
 //`define USE_SHAPER_CRRC
+//`define USE_SHAPER_LAR
 
 // NOISE: sigma = 4 ADC counts at 12 bits by default (the Phase-II scale,
 // rtl/components/noise/README.md). With the xoshiro generator the default is a Gaussian
@@ -148,7 +153,7 @@ module hits
 	parameter NOISE_TYPE = (RNG_TYPE == "xoshiro") ? "gauss" : "tables",
 `endif
 	parameter MEM_GAUSS = "noise_gauss_s4.mif",
-	// PHASE of the pulse (2026-10-17), FENICS and CSA + CR-4RC only. phi > 0 = the hit arrives later.
+	// PHASE of the pulse (2026-10-17), FENICS, CSA + CR-4RC, CR-RC^n and LAr. phi > 0 = the hit arrives later.
 	// The phase is an index of 64 steps of 25/64 = 0.390625 ns: index 32 + PHASE0 + delta.
 	// PHASE0 = 0 and SIGMA_PS = 0 (the defaults) build the shaper of before, bit for bit and
 	// at the same cost; anything else builds the *_phase shaper (taps per hit from a ROM).
@@ -164,6 +169,10 @@ module hits
 	// CR-RC^n shaper (USE_SHAPER_CRRC): order and tau of each stage, fixed at synthesis
 	parameter integer CRRC_N = 4,            // 1..10
 	parameter integer CRRC_TAU_PS = 10000,   // 1000..200000 ps
+	// LAr shaper (USE_SHAPER_LAR): the region, fixed at synthesis, and the folder of its
+	// table (shaper_lar_<LAR_REGION>.mif, in rtl/components/shaper/lar/)
+	parameter LAR_REGION = "EMB_2",
+	parameter LAR_DIR = "",
 	parameter JITTER = (SIGMA_PS != 0),
 	parameter PHASE_SHAPER = (PHASE0 != 0) || JITTER,   // the jitter needs the *_phase shaper
 	parameter [15:0] OCCUPANCY_INIT = 16'd0,
@@ -192,6 +201,9 @@ localparam integer PH_PIECES = 12;      // a phase word: 192 bits
 `elsif USE_SHAPER_CRRC
 localparam [1:0] CAPS_SHAPER = 2'd3;
 localparam integer PH_PIECES = 12;      // (its phases are not loaded: no vectors 4 and 5)
+`elsif USE_SHAPER_LAR
+localparam [1:0] CAPS_SHAPER = 2'd0;   // with CAPS bit 4: LAr
+localparam integer PH_PIECES = 12;      // (its phases are not loaded: no vectors 4 and 5)
 `elsif USE_SHAPER_LEGACY
 localparam [1:0] CAPS_SHAPER = 2'd2;
 localparam integer PH_PIECES = 12;      // (no phase)
@@ -199,9 +211,35 @@ localparam integer PH_PIECES = 12;      // (no phase)
 localparam [1:0] CAPS_SHAPER = 2'd0;
 localparam integer PH_PIECES = 14;      // a phase word: 210 bits
 `endif
-// CAPS: 15:12 protocol version 1; 3 jitter (the table of 64 phases); 2 fixed phase by one
-// loaded set of coefficients; 1:0 the shaper (0 FENICS, 1 CSA + CR-4RC, 2 legacy, 3 CR-RC^n)
-localparam [15:0] CAPS = {4'd1, 8'd0, (JITTER != 0), (PHASE_SHAPER != 0 && JITTER == 0), CAPS_SHAPER};
+// CAPS: 15:12 protocol version 1; 8:5 the LAr region (0 EMB_PS .. 14 FCal_3, below), 4 the
+// LAr shaper; 3 jitter (the SIGMA register acts); 2 fixed phase by one loaded set of
+// coefficients (vector 5: FENICS and CSA only); 1:0 the shaper (0 FENICS, 1 CSA + CR-4RC,
+// 2 legacy, 3 CR-RC^n; 0 with bit 4: LAr)
+function [3:0] lar_index(input [8*8-1:0] r);
+	case (r)
+	"EMB_PS": lar_index = 0;   "EMB_1": lar_index = 1;   "EMB_2": lar_index = 2;
+	"EMB_3": lar_index = 3;    "EMEC_PS": lar_index = 4; "EMEC_1": lar_index = 5;
+	"EMEC_2": lar_index = 6;   "EMEC_3": lar_index = 7;  "HEC_0": lar_index = 8;
+	"HEC_1": lar_index = 9;    "HEC_2": lar_index = 10;  "HEC_3": lar_index = 11;
+	"FCal_1": lar_index = 12;  "FCal_2": lar_index = 13;  "FCal_3": lar_index = 14;
+	default: lar_index = 15;
+	endcase
+endfunction
+`ifdef USE_SHAPER_LAR
+localparam [4:0] CAPS_LAR = {lar_index(LAR_REGION), 1'b1};
+localparam LOADS_PHASES = 0;
+generate if (lar_index(LAR_REGION) == 15) begin : erro_lar
+	ERROR_LAR_REGION_is_not_one_of_the_15_regions e ();
+end endgenerate
+`elsif USE_SHAPER_CRRC
+localparam [4:0] CAPS_LAR = 5'd0;
+localparam LOADS_PHASES = 0;
+`else
+localparam [4:0] CAPS_LAR = 5'd0;
+localparam LOADS_PHASES = 1;
+`endif
+localparam [15:0] CAPS = {4'd1, 3'd0, CAPS_LAR, (JITTER != 0),
+                          (LOADS_PHASES && PHASE_SHAPER != 0 && JITTER == 0), CAPS_SHAPER};
 
 wire core_rst;
 wire [15:0] occupancy;
@@ -300,6 +338,8 @@ hits_core
 	.MEM_PH_CSA(MEM_PH_CSA),
 	.CRRC_N(CRRC_N),
 	.CRRC_TAU_PS(CRRC_TAU_PS),
+	.LAR_REGION(LAR_REGION),
+	.LAR_DIR(LAR_DIR),
 	.PHASE_SHAPER(PHASE_SHAPER),
 	.JITTER(JITTER)
 ) core
