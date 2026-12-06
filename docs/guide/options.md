@@ -102,7 +102,7 @@ Table 3: the pulse shapes.
 | `shaper_fenics.v` | default | the FENICS front end of the Phase-II upgrade: its testbeam pulse, fitted with a 14-pole transfer function; FIR head of 13 taps and 5 IIR sections; shape error 0.026% of the peak; zero DC gain imposed | 7 cycles |
 | `shaper_csa_cr4rc.v` | `USE_SHAPER_CSA_CR4RC` | the generic pulse of the papers of the group: bi-exponential detector pulse, charge-sensitive amplifier (CSA) with a 51 ns feedback pole, unbuffered CR-4RC shaper with a 500 µs CR and four 5 ns RC stages; peak at 60.1 ns, full width at half maximum 114 ns; shape error 1e-7 of the peak | 5 cycles (1 with `USE_SHAPER_NO_PIPE`) |
 | `shaper_crrc.v` | `USE_SHAPER_CRRC` | the unipolar CR-RC^n family, h(t) = (t/nτ)^n e^(n(1 − t/nτ)), peak 1 at nτ, no undershoot; the order n (`CRRC_N`, 1 to 10) and τ (`CRRC_TAU_PS`, 1 to 200 ns) are chosen before synthesis, default n = 4, τ = 10 ns (peak at 40 ns, full width at half maximum 47 ns); one sample falls on the peak; n + 1 RC stages sampled exactly (an IIR of order n + 1); error against the exact pulse below 3e-3 ADC counts up to τ = 25 ns, 5e-3 up to 100 ns, 2e-2 at n = 10, τ = 200 ns; the cost grows with n and τ (Table 4); phase and jitter through `shaper_crrc_phase.v` | 5 cycles |
-| `shaper_lar.v` | `USE_SHAPER_LAR` | the ATLAS liquid-argon pulse of one of 15 regions (`LAR_REGION`, default `EMB_2`): the RTM physics wave of one channel, measured, as a 32-tap FIR at 25 ns; sample 2 on the peak; bipolar, undershoot −0.16 to −0.24 (EM, HEC) and −0.49 to −0.61 (FCal); fixed phase and jitter in the same module | 4 cycles |
+| `shaper_lar.v` | `USE_SHAPER_LAR` | the ATLAS liquid-argon pulse of one of 15 regions (`LAR_REGION`, default `EMB_2`): the ring-averaged RTM physics wave of the Lorenzetti generator, zero area, as a 32-tap FIR at 25 ns; sample 2 on the peak; bipolar, undershoot −0.16 to −0.24 (EM, HEC) and −0.50 to −0.60 (FCal); fixed phase and jitter in the same module | 4 cycles |
 | `shaper_fenics_legacy.v` | `USE_SHAPER_LEGACY` | the shaper HITS was born with: parallel IIR sections at a 2^10 scale, an older approximation of the FENICS response; over a long run its baseline settles about 5 ADC counts below the pedestal | 2 cycles |
 
 Latency is the delay from `event_bt` to `shaper_out`; it shifts the pulse train
@@ -159,22 +159,23 @@ set_parameter -name LAR_REGION FCal_1
 With the example testbench, `-DUSE_SHAPER_LAR -DUSE_LAR_REGION=\"FCal_1\"` does
 the same.
 
-Each region's pulse is the RTM physics wave of one channel, as the LAr calibration
-publishes it in the ATLAS conditions database (run 520451, high gain), measured every
-1 ns up to about 800 ns. It is not a model: there is no transfer function behind it,
-so the shaper is a 32-tap FIR at 25 ns, and its 64 phases are tables computed from
-the measured wave. `rtl/components/shaper/lar/README.md` says how the channels were
-chosen, how the waves are extracted from public sources, and what each table holds.
+Each region's pulse is the pulse of the Lorenzetti free-running generator for one
+ring of |η|: the average of the RTM physics waves of the cells of the ring, as the LAr
+calibration publishes them in the ATLAS conditions database (run 520451, high gain),
+with zero area, every 0.5 ns up to about 790 ns. It is not a model: there is no
+transfer function behind it, so the shaper is a 32-tap FIR at 25 ns, and its 64 phases
+are tables computed from the wave. `rtl/components/shaper/lar/README.md` says which
+ring each region takes, where the waves come from, and what each table holds.
 
 The table of the region holds the 32 samples of each of the 64 phases, read from the
-measured wave by linear interpolation. At the nominal phase, sample 2 falls on the
-peak. The error of the table against the wave is below 1.4e-3 of the peak, the
-difference between a linear and a cubic interpolation of the 1 ns grid; the head
-that falls before the first sample and the tail that the measurement cuts are below
-1.6e-3. The pulse is bipolar: the undershoot is −0.16 to −0.24 of the peak in EM and
-HEC, −0.49 to −0.61 in the FCal. The sum of the samples is within ±0.03 in EM and
-HEC, but −0.19, 0.17 and 0.55 in the three FCal layers, so a busy FCal channel moves
-its baseline with the occupancy.
+wave by linear interpolation. At the nominal phase, sample 2 falls on the
+peak. The error of the table against the wave is below 2.5e-4 of the peak, the
+difference between a linear and a cubic interpolation of the 0.5 ns grid. The head
+that falls before the first sample and the tail that the window cuts are below
+6.3e-4 in EM and HEC, and up to 6.3e-3 in the FCal, whose wave sits at about 0.6% of
+the peak at both ends after the area is made zero. The pulse is bipolar: the
+undershoot is −0.16 to −0.24 of the peak in EM and HEC, −0.50 to −0.60 in the FCal.
+The sum of the samples is between −0.006 and 0.023 in every region.
 
 The cost is the same in every region and with or without a phase: on the DE10-Nano
 (shaper alone, the same conditions as Table 4) 593 ALMs, 32 DSP blocks (the 32
@@ -242,8 +243,8 @@ from the table of phases, through the products of the hit, to the stages.
 The LAr shaper has one module, `shaper_lar.v`, with and without a phase. Its FIR is
 transposed and reads the 32 taps of every hit from the table of the region, at the
 index 32 + `PHASE0` or the draw of the jitter, so pulses of different phases
-overlap without mixing. The error against the measured wave shifted by the same
-phase is the one of its table, below 1.4e-3 of the peak. The table is not loaded by
+overlap without mixing. The error against the wave shifted by the same
+phase is the one of its table, below 2.5e-4 of the peak. The table is not loaded by
 the configuration bus; the register `PHASE0` sets the fixed phase at run time, with
 or without the jitter.
 
