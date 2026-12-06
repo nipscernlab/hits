@@ -1,66 +1,59 @@
 # The LAr pulses
 
 The tables of `shaper_lar.v` (macro `USE_SHAPER_LAR`): the physics pulse of the ATLAS
-liquid-argon calorimeter, one channel per region, 15 regions. The region is chosen at
-synthesis by the parameter `LAR_REGION` of `hits` (default `EMB_2`). Issue #46.
+liquid-argon calorimeter, one ring average per region, 15 regions. The region is chosen at
+synthesis by the parameter `LAR_REGION` of `hits` (default `EMB_2`). Issues #46 and #48 (ring average since 2026-12-06).
 
 | File | What it holds |
 |---|---|
-| `waves/<region>.csv` | the measured wave: `t_ns`, amplitude with the peak at 1 |
-| `waves/manifest.json` | the source and, per region, the cell and its wave |
+| `waves/<region>.csv` | the wave of the region: `t_ns`, amplitude with the peak at 1 |
+| `waves/manifest.json` | the source and, per region, the ring and its wave |
 | `shaper_lar_<region>.mif` | the 64 phases × 32 taps of the region, for `shaper_lar.v` |
 | `summary.csv` | per region: the peak, the undershoot, and the error of the table |
-| `extract_waves.py` | extracts the waves from the public conditions |
+| `extract_waves.py` | takes the ring waves from the Lorenzetti table |
 | `make_lar.py` | builds the `.mif` files and `summary.csv` from the waves |
 
 ## Where the waves come from
 
-Each wave is the RTM physics wave (Response Transformation Method) of one channel, as
-the LAr calibration publishes it in the ATLAS conditions database:
+Each wave is the pulse that the Lorenzetti free-running generator uses for the ring of
+the region: the average, over the cells of one ring of |η|, of the RTM physics waves
+(Response Transformation Method) that the LAr calibration publishes in the ATLAS
+conditions database (folder `/LAR/ElecCalibOfl/PhysWaves/RTM`, run 520451, high gain).
+Lorenzetti builds it from public sources only, and HITS takes it as it is, from the file
+`geometry/data/atlas_conditions_run4/lar_run4_pulses_by_ring.csv` of the fork
+[`lucianomaf/lorenzetti`](https://github.com/lucianomaf/lorenzetti), commit `bf230e4`
+(how it is made: `geometry/scripts/atlas_conditions_run4/` and `NOTICE.md` there).
 
-- folder `/LAR/ElecCalibOfl/PhysWaves/RTM`;
-- tag `LARElecCalibOflPhysWavesRTM-RUN2-UPD3-00`;
-- run 520451;
-- high gain.
+What Lorenzetti does, per ring (sides A and C together; FCal in bands of |η| 0.1):
 
-The wave is measured every 1.04 ns (FCal: 1 ns) up to 797 ns (FCal: 767 ns).
-
-The FCal waves stop at 156 ns. After that, the pulse goes on with the 32 samples, at
-25 ns, of the `LArPileupShape` of the same channel (tag
-`LARElecCalibOflLArPileupShape-RUN2-2018`). They are scaled to the measured wave by
-least squares, as the Lorenzetti simulator builds its FCal pulse.
-
-Everything is public and needs no CERN account. `extract_waves.py` reads it without
-Athena, through:
-
-- the public Frontier server of COOL, for the tag and the POOL files;
-- the CernVM-FS repository `atlas-condb.cern.ch`, for the waves;
-- the readers `lar.py` and `sources.py` of `geometry/scripts/atlas_conditions_run4/`
-  in the fork `lucianomaf/lorenzetti` (commit `bf230e4`).
-
-It runs where CVMFS is mounted (WSL here) and reads about 1.5 GB:
+- each cell wave is normalised to its peak, and the peaks are aligned;
+- waves that end above 5% of their peak, or peak more than 10 ns from the median of
+  the ring, are left out;
+- the rest are averaged on a 0.5 ns grid;
+- a constant is subtracted over the window so that the area is zero, and the peak is
+  brought back to 1.
 
 ```
-LZT_COND_WORK=<work> CVMFS_ROOT=/cvmfs python3 sources.py         # once: <work>/sources.json
-LZT_COND_WORK=<work> CVMFS_ROOT=/cvmfs python3 extract_waves.py <readers> <lorenzetti_lar_cells.csv> waves
+python extract_waves.py <lar_run4_pulses_by_ring.csv> waves
 python make_lar.py
 ```
 
-## The channel of each region
+## The ring of each region
 
-Each region is represented by one channel, chosen as follows (approved by Luciano on
-2026-12-01):
+Approved by Luciano on 2026-12-06. It replaces the single raw channel of 2026-12-01, so
+that HITS has the pulse of the Lorenzetti generator.
 
-1. The rings of side A of the layer are sorted by |η|, and the one in the middle is
-   taken.
-2. In that ring, the cell is the one at φ index 0, or the next one in φ that passes the
-   cuts of the Lorenzetti tables:
-   - its wave ends below 5% of its peak;
-   - its peak lies within 10 ns of the median of the ring.
-3. The channel is used raw: no forced zero area, no average over the ring.
+Each region takes the ring that holds the |η| of the channel it used before: the middle
+ring of side A of the layer, sorted by |η|. In the FCal, it is the band of 0.1 that
+holds it.
 
-`waves/manifest.json` records, for each region, the cell identifier, its |η|, the
-number of cells in its ring, and the minimum and last point of its wave.
+`waves/manifest.json` records, for each region:
+
+- that |η|;
+- the ring and its |η| range;
+- the number of cells in the ring and how many entered the average;
+- the spread of their peak times;
+- the minimum, the last point and the area of the wave.
 
 | Region | \|η\| | Region | \|η\| | Region | \|η\| |
 |---|---|---|---|---|---|
@@ -68,9 +61,9 @@ number of cells in its ring, and the minimum and last point of its wave.
 | EMB_1 | 0.71 | EMEC_1 | 1.84 | HEC_1 | 2.15 |
 | EMB_2 | 0.71 | EMEC_2 | 2.04 | HEC_2 | 2.25 |
 | EMB_3 | 0.68 | EMEC_3 | 2.03 | HEC_3 | 2.35 |
-| | | | | FCal_1 | 4.02 |
-| | | | | FCal_2 | 4.03 |
-| | | | | FCal_3 | 4.06 |
+| | | | | FCal_1 | 4.0 to 4.1 |
+| | | | | FCal_2 | 4.0 to 4.1 |
+| | | | | FCal_3 | 4.0 to 4.1 |
 
 ## The table
 
@@ -78,11 +71,11 @@ Tap k of phase j is the wave at
 
     t = t_peak + (k − 2)·25 ns − φ,   φ = (j − 32)·25/64 ns,
 
-by linear interpolation of the measured wave, and 0 outside it:
+by linear interpolation of the wave, and 0 outside it:
 
 - phase 32 puts tap 2 on the peak, which is 1;
 - φ > 0 means the hit arrives later;
-- 32 taps cover 800 ns, the whole measured wave.
+- 32 taps cover 800 ns, the whole wave (about 790 ns long).
 
 A tap is `round(h · 2^16)` in 18-bit two's complement. One line of the `.mif` holds one
 phase in binary, tap 0 in the low bits.
@@ -91,15 +84,16 @@ What `summary.csv` reports, per region:
 
 | Column | What it is | Value |
 |---|---|---|
-| `lost_head` | the part of the pulse that falls before tap 0, in the worst phase | below 1.2e-3 of the peak |
-| `wave_last_point` | the last measured point, the tail the measurement cuts | below 1.6e-3 |
-| `interp_err` | linear minus cubic interpolation of the same wave, the error of the 1 ns grid | 2.4e-4 to 1.4e-3 of the peak |
+| `lost_head` | the part of the pulse that falls before tap 0, in the worst phase | below 6.3e-4 of the peak (EM and HEC); 4.8e-3 to 6.3e-3 (FCal) |
+| `wave_last_point` | the last point of the wave, the tail the window cuts | below 6.3e-4 (EM and HEC); 4.6e-3 to 6.3e-3 (FCal) |
+| `interp_err` | linear minus cubic interpolation of the same wave, the error of the 0.5 ns grid | 5.6e-5 to 2.5e-4 of the peak |
 | `round_err` | the rounding of the taps | 7.6e-6 |
-| `undershoot` | the undershoot | −0.16 to −0.24 (EM and HEC), −0.49 to −0.61 (FCal) |
-| `sample_sum` | the sum of the samples at phase 32 | see below |
+| `undershoot` | the undershoot | −0.16 to −0.24 (EM and HEC), −0.50 to −0.60 (FCal) |
+| `sample_sum` | the sum of the samples at phase 32 | −0.006 to 0.023 |
 
-The sum of the samples is within ±0.03 for EM and HEC, but −0.19, 0.17 and 0.55 for
-the three FCal layers. The FCal pulse is fast and bipolar, so its 25 ns samples do not
-add to zero, and its tail after 156 ns is the scaled pileup shape. Nothing forces the
-area to zero, so the baseline of a busy FCal channel moves with the occupancy, as the
-sum says.
+The ring wave has zero area, so its 25 ns samples add to nearly zero in every region,
+the FCal included.
+
+In the FCal, the constant that makes the area zero leaves the wave at about 0.6% of the
+peak at both ends of its window, before the rise and after 694 ns. HITS takes the pulse
+as 0 outside the window, so a FCal hit carries a step of that size at both ends.
