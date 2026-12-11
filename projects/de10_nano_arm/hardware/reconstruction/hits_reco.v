@@ -20,13 +20,15 @@
 // Only ONE of them is instantiated; both drive `pzc_out`.
 //
 // ⚠️⚠️ THE TWO OUTPUTS ARE NOT ON THE SAME SCALE. The PZC output carries a gain
-// of (M_FACTOR+1) = 455: io_out = (M+1)*(in-ped) + accumulator. The estimator
+// of (M_FACTOR+1) = 1936: io_out = (M+1)*(in-ped) + accumulator. The estimator
 // output is in ADC counts (gain 1). Divide pzc_out by (PZC_M_FACTOR+1) before
 // comparing the two. Plotting them together without this makes the PZC look
-// 455x noisier, which is an artifact.
+// 1936x noisier, which is an artifact.
 //
-// ⚠️ Since 2026-10-21 neither technique is simulated by the regression; the
-// testbench and the goldens (pzc*, est) are at tag last-with-reconstruction.
+// ⚠️ The regression simulates pzc_ped_track alone (build pzc, testbench
+// verification/testbenches/pzc_tb.v, since 2026-12-11); this wrapper and the
+// estimator are not simulated since 2026-10-21, and their old testbench and
+// goldens (pzc*, est) are at tag last-with-reconstruction.
 //
 // ⚠️⚠️ SHAPER COMBINATIONS: every estimator parameter below that is marked
 // MEASURED (EST_LATENCY, EST_K_EMPTY, EST_N_ANCHORS/recip.mem, EST_IA_INIT) was
@@ -98,7 +100,7 @@ module hits_reco
 `endif
 	parameter MEM_SEG = "energy_seg_default.mif",
 	parameter MEM_GAUSS = "noise_gauss_s4.mif",
-	parameter PZC_M_FACTOR = 454,
+	parameter PZC_M_FACTOR = 1935,           // zero on the 48.4 us pole of the FENICS shaper
 	// --- adaptive baseline estimator (USE_BASELINE_EST) ---
 	parameter EST_FRAC       = 6,             // fractional bits of level and shape
 	parameter EST_FRAC_I     = 6,             // fractional bits of the interp accumulator

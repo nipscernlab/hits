@@ -321,7 +321,7 @@ assign LED[0] = led_level;
 	wire signed [12:0] pedestal_out;
 	wire signed [16:0] noise_out;
 
-	parameter PZC_M_FACTOR = 454;
+	parameter PZC_M_FACTOR = 1935;   // zero on the 48.4 us pole of the FENICS shaper (issue #50)
 	// Random generator of the simulator (rtl/components/random/rng.v): "xoshiro" (default),
 	// "round_robin" (the 7-LFSR bank of the SBCCI 2025 paper) or "leap".
 	// The HITS of Fabio's Sensors Journal paper (tag paper-jsen-2026) is

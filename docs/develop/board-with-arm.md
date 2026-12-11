@@ -13,11 +13,17 @@ The reconstruction techniques live inside the project, in `hardware/reconstructi
 set) and `baseline_estimator/` (adaptive baseline estimator, macro
 `USE_BASELINE_EST`), joined to the simulator by the wrapper `hits_reco.v`. Both
 drive `pzc_out`, on different scales: the pole-zero cancellation carries a gain
-of 455, the estimator gives ADC counts. The estimator is calibrated for the FENICS
+of 1936 (`PZC_M_FACTOR` = 1935, the zero on the 48.4 µs pole of the FENICS shaper),
+the estimator gives ADC counts. The pole-zero cancellation corrects its accumulator
+with the mean of every gap sample and has no divergence reset (issue #50,
+December 2026; until then M was 454, the correction counted only negative samples
+and a reset fired on noise). The estimator is calibrated for the FENICS
 shaper only. The wrapper does not pass `PHASE0` and `SIGMA_PS` on, so the
-simulator runs here without a phase. The techniques are not simulated by the
-regression since 2026-10-21; their testbench and goldens are at the tag
-`last-with-reconstruction` (see `hardware/reconstruction/README.md`).
+simulator runs here without a phase. The regression simulates the pole-zero
+cancellation alone, on a synthetic input (build `pzc`, since December 2026); the
+estimator and the wrapper are not simulated since 2026-10-21, and their old
+testbench and goldens are at the tag `last-with-reconstruction` (see
+`hardware/reconstruction/README.md`).
 
 The project is split in `hardware/` (the Quartus project) and `software/` (the
 ARM side). The top is `hardware/de10_nano_soc_ghrd.v`. It takes the occupancy and the offset from

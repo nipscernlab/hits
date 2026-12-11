@@ -26,7 +26,7 @@ module board_reference;
     wire signed [16:0] noise_out;
 
     hits_reco #(
-        .PZC_M_FACTOR(454),
+        .PZC_M_FACTOR(1935),
         .RNG_TYPE("xoshiro"),
         .BUNCH_MEM ({`RTL, "/components/hit_generation/bunch_train_mask.mif"}),
         .MEM_ENG0  ({`RTL, "/components/energy/energy_icdf_paper_0.mif"}),

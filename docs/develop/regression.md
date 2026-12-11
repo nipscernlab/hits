@@ -19,13 +19,18 @@ from a broken run would otherwise bless it.
 
 ## The builds
 
-The builds come in two groups. The `core` builds compile only `rtl/` and the
+The builds come in three groups. The `core` builds compile only `rtl/` and the
 testbench of the simulator alone, and stop at the ADC sample. The `bus` builds
 test the configuration bus ([The configuration bus](config-bus.md)): the
 testbench loads through the bus, into a `hits` whose memories start with
 every bit at 1, the configuration a `hits_core` next to it gets as constants,
 checks every memory word and register, and compares the outputs of the two on
-every cycle; any difference prints an error. Table 1 lists the builds.
+every cycle; any difference prints an error. The `reconstruction` build compiles
+only the PZC of the board with the ARM
+(`projects/de10_nano_arm/hardware/reconstruction/pzc/pzc_ped_track.v`) and its
+testbench `pzc_tb.v`, which makes a synthetic input with integers only: a
+bunch-train mask, pedestal, noise and AC-coupled pulses (issue #50). Table 1
+lists the builds.
 
 Table 1: the builds of the regression and their goldens (in `verification/goldens/`).
 
@@ -60,6 +65,7 @@ Table 1: the builds of the regression and their goldens (in `verification/golden
 | `bus_phase_csa` | bus | `TB_PHASE USE_SHAPER_CSA_CR4RC` | `hits_config_tb_golden_phase_csa.vcd` |
 | `bus_jitter` | bus | `TB_JITTER USE_SHAPER_CSA_CR4RC` | `hits_config_tb_golden_jitter.vcd` |
 | `bus_sapho` | bus | `TB_SAPHO` (through the SAPHO adapter, FENICS) | `hits_config_tb_golden_sapho.vcd` |
+| `pzc` | reconstruction | none (the PZC of the board with the ARM, alone, on a synthetic input) | `pzc_tb_golden.vcd` |
 
 The comparison ignores only what is not behavior: the `$date` and `$version`
 blocks, the `RTL_DIR` path of the testbench, and the order of value changes
@@ -73,7 +79,8 @@ one of those hashes is a decision about a paper, not a fix.
 
 - Before each commit, on your machine, once the hook is enabled
   (`git config core.hooksPath .githooks`). A commit that touches `rtl/`,
-  `projects/aurora/` or `verification/` runs the regression
+  `projects/aurora/`, `verification/` or the reconstruction of the board with the
+  ARM (`projects/de10_nano_arm/hardware/reconstruction/`) runs the regression
   first and is refused if it fails. It tests the working tree.
 - On every push to `main` and every pull request, in CI
   (`.github/workflows/regression.yml`, check `regression`), followed by the

@@ -1,6 +1,7 @@
 #!/bin/sh
 # pre-commit: runs the golden regression before any commit that touches the
-# RTL, the Aurora project or the goldens. A failing build
+# RTL, the Aurora project, the goldens or the reconstruction of the board with
+# the ARM (its PZC has a build). A failing build
 # blocks the commit.
 #
 # Enable it once per clone (git does not do it by itself):
@@ -12,7 +13,7 @@
 # error before it leaves the machine.
 # Skipping it (git commit --no-verify) is possible, and the CI will still run.
 
-if ! git diff --cached --name-only | grep -qE '^(rtl|projects/aurora|verification)/'; then
+if ! git diff --cached --name-only | grep -qE '^(rtl|projects/aurora|verification|projects/de10_nano_arm/hardware/reconstruction)/'; then
     exit 0
 fi
 

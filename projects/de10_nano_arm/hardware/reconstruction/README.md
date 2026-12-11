@@ -18,9 +18,13 @@ baseline_estimator/        adaptive baseline estimator (USE_BASELINE_EST)
   recip.mem                reciprocal ROM (depends on the mask)
 ```
 
-⚠️ **They are no longer simulated.** The testbench (`projects/hits_reco/aurora/`)
-and the four builds of the regression that checked them (`pzc`, `pzc_legacy`,
-`pzc_csa_cr4rc`, `est`) left the repository on 2026-10-21. To recover them:
+⚠️ **Only the PZC is simulated**, alone: the regression build `pzc`
+(`verification/testbenches/pzc_tb.v`, golden `pzc_tb_golden.vcd`, since
+2026-12-11) drives `pzc_ped_track.v` with a synthetic input. The wrapper and the
+estimator are not simulated: the testbench of the wrapper
+(`projects/hits_reco/aurora/`) and the four builds that checked it (`pzc`,
+`pzc_legacy`, `pzc_csa_cr4rc`, `est`, the first with another testbench than
+today's `pzc`) left the repository on 2026-10-21. To recover them:
 
 ```
 git checkout last-with-reconstruction -- projects/hits_reco/aurora verification/hits_reco_tb_golden_*.vcd
@@ -41,8 +45,34 @@ the SignalTap assignments in the `.qsf` and in `stp1.stp` refer to its
 hierarchy (`hits_reco:sim|...`).
 
 ⚠️ The techniques do not share an output scale. The PZC delivers a gain of
-`PZC_M_FACTOR+1` = 455, the estimator delivers ADC counts. Divide before
+`PZC_M_FACTOR+1` = 1936, the estimator delivers ADC counts. Divide before
 comparing them.
+
+## The PZC
+
+`pzc_ped_track.v` cancels the slow pole of the AC coupling with an integrator,
+`io_out = (M+1)*(in-ped) + accumulator`, and works on its baseline only inside
+long gaps of the bunch train (the mask low for `BT_NUM` = 16 samples):
+
+- `M_FACTOR` = 1935 puts the zero on the dominant slow pole of the FENICS shaper,
+  48.4 µs (89 % of the slow area of the 14-pole fit in `shaper_fenics.v`; the
+  other slow pole, 16.6 µs, carries 11 %). Until 2026-12 the board used 454.
+- Accumulator correction: every 16 gap samples (`K_CORR`) the mean of `io_out`
+  over them is taken out of the accumulator. All the samples count, of either
+  sign. Until 2026-12 only the negative ones counted, and with noise alone that
+  pushed the output up at every correction.
+- Pedestal tracking: over a window of 13 samples (`PED_CORR`), a drift of
+  `io_out` above 65 (`PED_CORR*5`) steps the pedestal by ±1 ADC. The pedestal
+  starts at 0 after the reset and climbs at most one count per correction.
+- There is no divergence reset. Until 2026-12 the module reset the accumulator
+  when `io_out` jumped by more than 1000 between two gaps; that threshold is in
+  units of `io_out` (gain M+1), below the noise, and fired on noise alone.
+
+The three changes are issue #50. With a synthetic noise-only input (pedestal
+100 ADC) the baseline at the start of the orbit went from +1.2 ADC (σ = 2.1 ADC)
+and +2.7 ADC (σ = 6.4 ADC) to +0.04 and +0.19. The module is checked bit for bit
+against a cycle-by-cycle model outside this repository, on the synthetic input
+of the build `pzc` among others; that build keeps it from changing unnoticed.
 
 ## Quartus
 

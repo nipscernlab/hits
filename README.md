@@ -425,6 +425,7 @@ fails, the core changed. The `bus` builds test the configuration bus (see
 | `bus_phase_csa` | bus | `TB_PHASE USE_SHAPER_CSA_CR4RC` | `hits_config_tb_golden_phase_csa.vcd` |
 | `bus_jitter` | bus | `TB_JITTER USE_SHAPER_CSA_CR4RC` | `hits_config_tb_golden_jitter.vcd` |
 | `bus_sapho` | bus | `TB_SAPHO` (through the SAPHO adapter, FENICS) | `hits_config_tb_golden_sapho.vcd` |
+| `pzc` | reconstruction | none (the PZC of the board with the ARM, alone, on a synthetic input) | `pzc_tb_golden.vcd` |
 
 The comparator ignores only run metadata (`$date`, `$version` and the testbench
 `RTL_DIR` path parameter). Intentional behavior changes require regenerating the
@@ -436,7 +437,8 @@ goldens that do not exist yet.
 
 - **before each commit**, on your machine, if you enable the hook once per
   clone: `git config core.hooksPath .githooks`. A commit that touches `rtl/`,
-  `projects/aurora/` or `verification/` runs the regression
+  `projects/aurora/`, `verification/` or
+  `projects/de10_nano_arm/hardware/reconstruction/` runs the regression
   first and is blocked if it fails. It tests the working tree.
 - **on every pull request and every push to `main`**, in CI
   (`.github/workflows/regression.yml`). Its `regression` check, and the
