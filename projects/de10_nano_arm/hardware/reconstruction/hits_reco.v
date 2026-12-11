@@ -25,8 +25,10 @@
 // comparing the two. Plotting them together without this makes the PZC look
 // 1936x noisier, which is an artifact.
 //
-// ⚠️ Since 2026-10-21 neither technique is simulated by the regression; the
-// testbench and the goldens (pzc*, est) are at tag last-with-reconstruction.
+// ⚠️ The regression simulates pzc_ped_track alone (build pzc, testbench
+// verification/testbenches/pzc_tb.v, since 2026-12-11); this wrapper and the
+// estimator are not simulated since 2026-10-21, and their old testbench and
+// goldens (pzc*, est) are at tag last-with-reconstruction.
 //
 // ⚠️⚠️ SHAPER COMBINATIONS: every estimator parameter below that is marked
 // MEASURED (EST_LATENCY, EST_K_EMPTY, EST_N_ANCHORS/recip.mem, EST_IA_INIT) was

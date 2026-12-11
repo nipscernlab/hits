@@ -6,12 +6,15 @@ each one bit-for-bit against its frozen baseline.
     python verification/regress.py sim paper        # a subset
     python verification/regress.py --create <build> # CREATE a missing golden
 
-Two groups of builds, so a failure says WHAT broke:
+Three groups of builds, so a failure says WHAT broke:
   core            HITS ALONE, up to the ADC quantization (hits_tb.v, only rtl/ is
                   compiled). If one fails, the CORE changed.
   bus             the configuration bus (hits_config_tb.v):
                   hits loaded through the bus against a hits_core built with the same
                   configuration, compared word by word and cycle by cycle.
+  reconstruction  the PZC of the board with the ARM ALONE (pzc_tb.v, only
+                  pzc_ped_track.v is compiled), on a synthetic input made by the
+                  testbench. If it fails, the PZC changed; the simulator is not in it.
 
 Exit 0 only if EVERY requested build is bit-identical to its golden AND no
 step reports an error. A correct golden does not absolve a broken run: any
@@ -42,7 +45,7 @@ VERIF = os.path.join(ROOT, "verification")
 GOLDENS = os.path.join(VERIF, "goldens")
 TESTBENCHES = os.path.join(VERIF, "testbenches")
 
-# the two testbenches, both in verification/testbenches/: folder (the simulation cwd),
+# the testbenches, all in verification/testbenches/: folder (the simulation cwd),
 # testbench, top, VCD it writes ($dumpfile is hardcoded in each tb) and what gets compiled
 PROJECTS = {
     "core": (TESTBENCHES,
@@ -53,6 +56,10 @@ PROJECTS = {
     "bus": (TESTBENCHES,
             "hits_config_tb.v", "hits_config_tb", "hits_config_tb.vcd",
             ("rtl/*.v", "rtl/hits/*.v", "rtl/components/*/*.v")),
+    # the PZC of the board with the ARM, alone, on a synthetic input (2026-12-11, issue #50)
+    "reconstruction": (TESTBENCHES,
+            "pzc_tb.v", "pzc_tb", "pzc_tb.vcd",
+            ("projects/de10_nano_arm/hardware/reconstruction/pzc/pzc_ped_track.v",)),
 }
 
 # name: (project, macros, golden)
@@ -125,6 +132,10 @@ BUILDS = {
     "bus_jitter":    ("bus", ["TB_JITTER", "USE_SHAPER_CSA_CR4RC"], "hits_config_tb_golden_jitter.vcd"),
     # the same loading made through the SAPHO adapter, hits_sapho (2026-10-29, issue #14)
     "bus_sapho":     ("bus", ["TB_SAPHO"], "hits_config_tb_golden_sapho.vcd"),
+    # the PZC of the board with the ARM (M_FACTOR 1935, symmetric accumulator correction,
+    # no divergence reset; issue #50), checked bit for bit against a cycle model of the
+    # module when the golden was made (2026-12-11)
+    "pzc":           ("reconstruction", [], "pzc_tb_golden.vcd"),
 }
 
 # Goldens that must NEVER change: sha256 of the file with LF line endings.
@@ -313,6 +324,9 @@ def main():
         elif groups == {"bus"}:
             print("Only builds of the configuration bus failed: the core is intact, "
                   "hits, hits_cfg or their testbench changed.")
+        elif groups == {"reconstruction"}:
+            print("Only the PZC build failed: the simulator is intact, "
+                  "pzc_ped_track.v or its testbench changed.")
         print("regression: %d/%d builds FAILED: %s"
               % (len(failed), len(requested), ", ".join(n for n, _ in failed)))
         sys.exit(1)

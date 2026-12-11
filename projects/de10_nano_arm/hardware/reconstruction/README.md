@@ -18,9 +18,13 @@ baseline_estimator/        adaptive baseline estimator (USE_BASELINE_EST)
   recip.mem                reciprocal ROM (depends on the mask)
 ```
 
-⚠️ **They are no longer simulated.** The testbench (`projects/hits_reco/aurora/`)
-and the four builds of the regression that checked them (`pzc`, `pzc_legacy`,
-`pzc_csa_cr4rc`, `est`) left the repository on 2026-10-21. To recover them:
+⚠️ **Only the PZC is simulated**, alone: the regression build `pzc`
+(`verification/testbenches/pzc_tb.v`, golden `pzc_tb_golden.vcd`, since
+2026-12-11) drives `pzc_ped_track.v` with a synthetic input. The wrapper and the
+estimator are not simulated: the testbench of the wrapper
+(`projects/hits_reco/aurora/`) and the four builds that checked it (`pzc`,
+`pzc_legacy`, `pzc_csa_cr4rc`, `est`, the first with another testbench than
+today's `pzc`) left the repository on 2026-10-21. To recover them:
 
 ```
 git checkout last-with-reconstruction -- projects/hits_reco/aurora verification/hits_reco_tb_golden_*.vcd
@@ -67,8 +71,8 @@ long gaps of the bunch train (the mask low for `BT_NUM` = 16 samples):
 The three changes are issue #50. With a synthetic noise-only input (pedestal
 100 ADC) the baseline at the start of the orbit went from +1.2 ADC (σ = 2.1 ADC)
 and +2.7 ADC (σ = 6.4 ADC) to +0.04 and +0.19. The module is checked bit for bit
-against a cycle-by-cycle model outside this repository; the regression does not
-simulate it (see above).
+against a cycle-by-cycle model outside this repository, on the synthetic input
+of the build `pzc` among others; that build keeps it from changing unnoticed.
 
 ## Quartus
 
