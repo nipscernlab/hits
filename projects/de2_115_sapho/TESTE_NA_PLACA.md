@@ -66,7 +66,7 @@ Software, no Windows 10 ou 11:
 | O quê | Versão | Para |
 |---|---|---|
 | Quartus Prime Lite, com o suporte ao Cyclone IV e o Signal Tap | **24.1std.0** | programar a placa, Signal Tap; compilar (caminho B) |
-| O driver do USB Blaster | vem com o Quartus, em `<pasta do quartus>\drivers` | programar a placa |
+| O driver do USB-Blaster de primeira geração | vem com o Quartus, em `<pasta do quartus>\drivers\usb-blaster`; o instalador pode não instalá-lo (seção 5, passo 5) | programar a placa |
 | Git for Windows (traz o Git Bash) | qualquer recente | tudo |
 | MSYS2, com `gcc`, `make`, `bison`, `flex` | qualquer recente | caminho B: compilar o YANC |
 | Node.js e a instalação da AURORA | o que o `setup.bat` instala | caminho B: AURORA |
@@ -286,7 +286,12 @@ deve dar cerca de 7656 elementos lógicos (7%). O bitstream é
    *Program/Configure*, *Start*. A barra tem de chegar a 100% (Successful). Se o
    *Hardware Setup* não mostrar o USB-Blaster, instale o driver de
    `<pasta do quartus>\drivers\usb-blaster` pelo Gerenciador de Dispositivos do
-   Windows.
+   Windows. A DE2-115 traz o USB-Blaster de primeira geração, e a opção de driver
+   do instalador do Quartus pode cobrir só o USB-Blaster II: nesse caso o
+   Gerenciador mostra um dispositivo desconhecido (ou *USB-Blaster* com um aviso)
+   quando a placa está ligada. Clique nele com o botão direito, *Atualizar driver*,
+   *Procurar drivers no meu computador*, aponte para a pasta acima e confirme.
+   Depois feche e abra o *Hardware Setup*.
 
 A programação pelo JTAG não sobrevive a desligar a placa: depois de desligar,
 programe de novo.
@@ -482,6 +487,11 @@ Mande para quem pediu o teste e publique na issue
   ocupação é 0.
 - **Programmer: "No hardware":** o driver do USB Blaster (seção 5, passo 5), ou o
   cabo na porta USB errada da placa (tem de ser a marcada *USB Blaster*).
+- **O site da Altera ou da Intel responde 403 (Forbidden) ao baixar o Quartus:**
+  uma VPN ou um túnel pode estar no caminho. Com o Cloudflare WARP (usado, por
+  exemplo, para acessar o computador remotamente), tire os domínios da Altera e da
+  Intel do túnel nas configurações de exclusão do WARP, ou desligue o WARP durante
+  o download.
 - **O `build.sh` diz "no compilers":** rode `make` na pasta do YANC (seção 4.2).
 - **O `build.sh` diz que o YANC "has uncommitted changes":** algo mudou no seu
   clone do YANC; rode `git status` lá. Não faça commit nem reset de nada nele sem
