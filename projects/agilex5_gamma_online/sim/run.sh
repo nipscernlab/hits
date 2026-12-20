@@ -25,7 +25,7 @@ par() { $PYTHON -c "import json; p = json.load(open('$1/gamma_par.json')); print
 if [ "$WHAT" = all ] || [ "$WHAT" = one ]; then
     G=generated/one
     $VERILATOR --cc --exe --build -j 4 -O3 --x-assign fast -CFLAGS -O2 --top-module gamma_sistema -Wno-fatal -y rtl -y sapho \
-        $G/gamma_sistema.v $G/gamma_sapho.v sim/tb_gamma.cpp --Mdir "$B/obj1" -o Vsim > "$B/build1.log" 2>&1 ||
+        $G/gamma_sistema.v $G/gamma_sapho.v "$HERE/sim/tb_gamma.cpp" --Mdir "$B/obj1" -o Vsim > "$B/build1.log" 2>&1 ||
         { tail -30 "$B/build1.log"; exit 1; }
     set -- $(par $G "p['M'], p['WD'], p['WYA'], p['WYB'], p['N_ORB']")
     # two exchanges: 2 blocks of N_ORB turns of 11 requests, each request about 5.5 orbits at these clocks, with room to spare
@@ -37,7 +37,7 @@ fi
 if [ "$WHAT" = all ] || [ "$WHAT" = eight ]; then
     G=generated/eight_sim
     $VERILATOR --cc --exe --build -j 4 -O3 --x-assign fast -CFLAGS -O2 +define+GAMMA_MAC_MODEL --top-module gamma_sistema8 -Wno-fatal \
-        -y rtl -y sapho $G/gamma_sistema8.v $G/gamma_sapho8.v sim/tb_gamma8.cpp --Mdir "$B/obj8" -o Vsim > "$B/build8.log" 2>&1 ||
+        -y rtl -y sapho $G/gamma_sistema8.v $G/gamma_sapho8.v "$HERE/sim/tb_gamma8.cpp" --Mdir "$B/obj8" -o Vsim > "$B/build8.log" 2>&1 ||
         { tail -30 "$B/build8.log"; exit 1; }
     set -- $(par $G "p['M'], p['WD'], p['WYA'], p['WYB'], p['LAT_D'], p['N_ORB']")
     # the path of the sequence relative to $G, where the simulation runs (a native Windows build does not read /c/... paths)
