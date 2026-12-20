@@ -45,6 +45,7 @@ Table 2: the parameters that size the datapath or name files.
 | `MEM_NOISE_SIZE`, `MEM_NOISE0..2`, `MEM_NOISE_BITS`, `MEM_NOISE_FRAC`, `MEM_NOISE0_THRESH`, `MEM_NOISE1_THRESH` | 1024, `noise_s4_icdf0..2.mif` (σ = 8 files with `USE_NOISE_SIGMA8`), 10, 5, 1007, 1007 | the three noise tables |
 | `MEM_GAUSS_PHASE` | `"noise_gauss_s4.mif"` | Gaussian source of the jitter, read before its rounding, as 2^17 z |
 | `MEM_PH_FENICS` | `"shaper_fenics_phase.mif"` | the 64-phase table of FENICS |
+| `MEM_PH_F34` | `"shaper_fenics_phase.mif"` | the same table under its name up to release 1.0.0, still accepted: `MEM_PH_FENICS` follows it unless given too |
 | `MEM_PH_CSA` | `"shaper_csa_cr4rc_phase.mif"` | the 64-phase table of CSA + CR-4RC |
 | `CRRC_N` | 4 | order n of the CR-RC^n shaper, 1 to 10 (`USE_SHAPER_CRRC`) |
 | `CRRC_TAU_PS` | 10000 | τ of each stage of the CR-RC^n shaper, in ps, 1000 to 200000 (`USE_SHAPER_CRRC`) |
