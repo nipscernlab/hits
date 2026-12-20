@@ -1,0 +1,21 @@
+{
+ "M": 26,
+ "QA": 15,
+ "QB": 14,
+ "WX": 15,
+ "WD": 20,
+ "WYA": 29,
+ "WYB": 30,
+ "P_JANELA": 3445,
+ "gap_longo": 190,
+ "delta": 2,
+ "larguras": {
+  "Sp": 22,
+  "Qp": 42
+ },
+ "K": 32,
+ "NG": 327,
+ "SEMENTE": 0,
+ "processador": "gamma_sapho",
+ "N_ORB": 100
+}

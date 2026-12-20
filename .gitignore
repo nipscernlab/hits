@@ -55,3 +55,7 @@ docs/_build/
 
 # --- DE2-115 board project (projects/de2_115_sapho/): Quartus output, the .sof included ---
 projects/de2_115_sapho/output_files/
+
+# --- The gamma online filter (projects/agilex5_gamma_online/): simulation and Quartus work folders ---
+projects/agilex5_gamma_online/build/
+projects/agilex5_gamma_online/quartus/build_*/
