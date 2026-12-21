@@ -93,7 +93,10 @@ module hits_core
 	parameter [127:0] XO_SEED_PHASE  = {32'd3324829296, 32'd1325001476, 32'd2724274168, 32'd176110054},
 	// the Gaussian source of the draw: the sigma = 4 ADC noise ROM, read unrounded, 2^17 per z (2^-15 ADC)
 	parameter MEM_GAUSS_PHASE = "noise_gauss_s4.mif",
-	parameter MEM_PH_FENICS = "shaper_fenics_phase.mif",
+	// MEM_PH_F34 is the name of this table up to release 1.0.0 (shaper_fenics_f34_phase.mif then); it is still
+	// accepted, and MEM_PH_FENICS follows it unless MEM_PH_FENICS is given too
+	parameter MEM_PH_F34 = "shaper_fenics_phase.mif",
+	parameter MEM_PH_FENICS = MEM_PH_F34,
 	parameter MEM_PH_CSA = "shaper_csa_cr4rc_phase.mif",
 	// CR-RC^n shaper (USE_SHAPER_CRRC): the order N and the tau of each stage, fixed at
 	// synthesis; h(t) = (t/(N tau))^N exp(N(1 - t/(N tau))). N 1..10, tau 1..200 ns.
