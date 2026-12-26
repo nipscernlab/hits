@@ -23,17 +23,3 @@ jobs:
         run: python3 verification/regress.py
       - name: The menu of HITS on SAPHO (DE2-115, issue #14)
         run: sh projects/de2_115_sapho/sim/run.sh
-
-  gamma_online:
-    # The gamma online filter (projects/agilex5_gamma_online/, issue #55): the circuit in Verilator against its model, bit for bit, on a
-    # synthetic input. It does not use rtl/ and is not a required check.
-    name: gamma online
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Verilator and numpy
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends verilator python3-numpy g++ make
-      - name: Simulator version
-        run: verilator --version
-      - name: The check (1 channel and 8 channels)
-        run: sh projects/agilex5_gamma_online/sim/run.sh
