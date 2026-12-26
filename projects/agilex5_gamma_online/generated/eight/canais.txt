@@ -1,8 +1,0 @@
-seq.bin 0
-seq.bin 133650
-seq.bin 267300
-seq.bin 400950
-seq.bin 534600
-seq.bin 668250
-seq.bin 801900
-seq.bin 935550
