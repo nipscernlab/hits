@@ -159,8 +159,8 @@ depending on the PC.
 hundred warnings are normal) and no critical warning *Timing requirements not met*.
 Two critical warnings *No exact pin location assignment(s)* are normal: they are
 about the memory pins of the HPS, in the design of Terasic. In *Fitter > Summary*:
-about 5100 ALMs, about 9200 registers, 51 RAM blocks, 7 DSP blocks, 1 PLL,
-172 pins (Quartus 23.1std.1 gave 5101 ALMs and 9194 registers on 2026-10-28; a
+about 4950 ALMs, about 9000 registers, 51 RAM blocks, 4 DSP blocks, 1 PLL,
+172 pins (Quartus 23.1std.1 gave 4951 ALMs and 8972 registers on 2026-12-25; a
 few dozen of difference are normal). The file
 `hardware/output_files/DE10_NANO_SoC_GHRD.sof` has the date and time of now.
 
@@ -223,10 +223,11 @@ not.
 
 **What you should see:** after about a minute Linux has booted with the new
 design. LED0 blinks once per second; LED1 to LED7 are on. They show the register
-that the ARM writes in Step 10, which starts at 65535 (`resetValue` of
-`led_pio` in `hardware/soc_system.qsys`): until then the simulator runs with
-occupancy 127 and pedestal -1. Reported by the IC students on 2026-11-14; an
-earlier version of this guide said they were off.
+that the ARM writes in Step 10, which starts at 18815 (`resetValue` of
+`led_pio` in `hardware/soc_system.qsys`), that is, `(146 << 7) | 127`: until then
+the simulator runs with occupancy 127 and pedestal 146. With the ready bitstream
+`board-bitstream-v1` the LEDs are the same, but the register starts at 65535,
+which is pedestal 511. LED1 to LED7 on: reported by the IC students on 2026-11-14.
 
 ### Step 9: find the board on the network, log in, and copy the ARM program
 
