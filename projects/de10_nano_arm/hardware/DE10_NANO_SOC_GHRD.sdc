@@ -34,10 +34,10 @@ derive_pll_clocks
 #**************************************************************
 derive_clock_uncertainty
 
-# HPS -> simulator (de10_nano_soc_ghrd.v): occupancy and offset cross from the
-# 50 MHz bridge PIO into clk_40 through a 2-flip-flop synchronizer; the path into
-# its first stage is asynchronous by design. The reset button likewise.
-set_false_path -to [get_registers {*cfg_s1[*]}]
+# HPS -> simulator (hits_hps_bridge.v): the word of the ARM crosses from the 50 MHz
+# bridge PIO into clk_40 through a 2-flip-flop synchronizer; the path into its first
+# stage is asynchronous by design. The reset button likewise.
+set_false_path -to [get_registers {*hits_hps_bridge:*|pio_s1[*]}]
 # Signal Tap samples the 50 MHz PIO with clk_40 (stp1.stp): the capture of those
 # bits is only for looking, so the path into the analyzer is not timed (2026-10-28;
 # it failed setup by up to 1.5 ns and raised "Timing requirements not met").

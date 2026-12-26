@@ -1,7 +1,7 @@
 // Reference for the Signal Tap capture of the board with the ARM (README of this
 // project, Step 10): the same hits_reco as the top de10_nano_soc_ghrd.v, with the
-// occupancy and the pedestal the guide sets from the ARM (7-bit occupancy 64, so
-// 64 * 512 = 32768 of 65536, and pedestal 146). The reset is released on a falling
+// occupancy and the pedestal the guide sets from the ARM (occupancy 32768 of 65536
+// and pedestal 146). The reset is released on a falling
 // edge, away from the rising one, as the synchronizer of the top does; from then
 // on, at each rising edge, it writes the signals the capture compares:
 // index, shaper_clip, event_bt, bt_mask_out.

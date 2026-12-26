@@ -92,8 +92,10 @@ module DE10_NANO_SoC_GHRD(
 wire hps_fpga_reset_n;
 wire     [1: 0]     fpga_debounced_buttons;
 wire     [6: 0]     fpga_led_internal;
-wire     [6: 0]     occupancy;   // in the 40 MHz domain (synchronized below)
+wire     [15: 0]    occupancy;   // in the 40 MHz domain (hits_arm_cfg below)
 wire signed    [12: 0]    offset;
+wire     [6: 0]     cfg_leds;
+wire                sim_rst;
 wire     [31: 0]    bridge_lw_32bits;
 wire     [2: 0]     hps_reset_req;
 wire                hps_cold_reset;
@@ -103,7 +105,7 @@ wire     [27: 0]    stm_hw_events;
 wire                fpga_clk_50;
 // connection of internal logics
 
-assign fpga_led_internal = bridge_lw_32bits[6:0];
+assign fpga_led_internal = cfg_leds;
 assign LED[7: 1] = fpga_led_internal;
 assign fpga_clk_50 = FPGA_CLK1_50;
 assign stm_hw_events = {{15{1'b0}}, SW, fpga_led_internal, fpga_debounced_buttons};
@@ -287,30 +289,27 @@ assign LED[0] = led_level;
 		);
 		
 	  
-	// Clock-domain crossing (2026-10-15). The HPS writes occupancy and offset
-	// through the lightweight bridge PIO, clocked at 50 MHz; the simulator runs
-	// at 40 MHz. Each bit goes through two flip-flops of clk_40, and the word is
-	// taken only when it is the same on two consecutive cycles, so a write that
-	// lands between edges never shows a mix of old and new bits. The values are
-	// quasi-static (set once per run), so the only cost is a few cycles of delay.
 	// The reset button is asserted at once and released in step with clk_40, as
 	// in projects/de10_nano.
-	reg [19:0] cfg_s1 = 20'd0, cfg_s2 = 20'd0, cfg_s3 = 20'd0, cfg_q = 20'd0;
-	always @(posedge clk_40) begin
-		cfg_s1 <= bridge_lw_32bits[19:0];
-		cfg_s2 <= cfg_s1;
-		cfg_s3 <= cfg_s2;
-		if (cfg_s2 == cfg_s3)
-			cfg_q <= cfg_s3;
-	end
-	assign occupancy = cfg_q[6:0];
-	assign offset    = cfg_q[19:7];
-
 	reg [1:0] rst_sync = 2'b11;
 	always @(posedge clk_40 or negedge KEY[0])
 		if (!KEY[0]) rst_sync <= 2'b11;
 		else         rst_sync <= {rst_sync[0], 1'b0};
 	wire rst_40 = rst_sync[1];
+
+	// The ARM writes the configuration bus of HITS through the lightweight bridge PIO
+	// (50 MHz). hits_arm_cfg brings the word into clk_40, holds the registers and gives
+	// the occupancy, the pedestal and the reset of the simulator. KEY0 does not erase
+	// the registers.
+	hits_arm_cfg arm_cfg (
+		.clk(clk_40),
+		.rst_sim(rst_40),
+		.pio(bridge_lw_32bits),
+		.occupancy(occupancy),
+		.offset(offset),
+		.sim_rst(sim_rst),
+		.leds(cfg_leds)
+	);
 
 	wire bt_mask_out;
 	wire [12:0] event_bt;
@@ -328,20 +327,13 @@ assign LED[0] = led_level;
 	// "round_robin" + the USE_SHAPER_CSA_CR4RC, USE_NOISE_SIGMA8, USE_ADC_FLOOR and
 	// USE_SHAPER_NO_PIPE macros (see the .qsf).
 	parameter RNG_TYPE = "xoshiro";
-	// low 9 bits of the 16-bit occupancy of the core (the HPS register has room for 7)
-`ifdef USE_ENERGY_LORENZETTI
-	localparam [8:0] OCC_LOW = 9'd506;
-`else
-	localparam [8:0] OCC_LOW = 9'd0;
-`endif
   
   hits_reco 
 	#(
 		.PZC_M_FACTOR(PZC_M_FACTOR),
 `ifdef USE_ENERGY_LORENZETTI
 		// the revised paper's spectrum (paper_r1 with USE_SHAPER_CSA_CR4RC):
-		// set the 7-bit occupancy to 127 from the HPS: with the 9 low bits at 506
-		// (OCC_LOW below) the 16-bit occupancy is 65530/65536, P(deposit)
+		// set the occupancy to 65530 from the ARM (65530/65536 is P(deposit))
 		.MEM_SEG("energy_seg_lorenzetti.mif"),
 `endif
 		.RNG_TYPE(RNG_TYPE)
@@ -349,8 +341,8 @@ assign LED[0] = led_level;
 	sim
 	(
 		.clk(clk_40), 
-		.rst(rst_40),
-		.occupancy({occupancy, OCC_LOW}),   // the HPS writes the top 7 bits of the 16-bit occupancy
+		.rst(sim_rst),
+		.occupancy(occupancy),
 		.offset(offset),	
 		.hits_out(),
 		.bt_mask_out(bt_mask_out),
