@@ -7,7 +7,7 @@ Usage, from this folder (tools/):
 The capture is a .csv exported from Signal Tap with the columns shaper_clip and
 rst_sync[1] (the reset of the top), in Unsigned Decimal; event_bt and bt_mask_out
 are compared too when they are in it. The reference (default board_reference.csv,
-next to this script) is the simulation of the same circuit with occupancy 64 and
+next to this script) is the simulation of the same circuit with occupancy 32768 and
 pedestal 146, written by board_reference.v.
 
 The script finds the sample where rst_sync[1] falls from 1 to 0, tries the
@@ -50,10 +50,16 @@ def read_capture(path):
         sys.exit(2)
     data = {k: [] for k in col}
     rsts, last = [], None
-    for r in rows[head + 1:]:
+    body = rows[head + 1:]
+    while body and not any(c.strip() for c in body[-1]):
+        body.pop()
+    # Signal Tap may repeat the last line with the next sample number
+    if len(body) > 1 and body[-1][1:] == body[-2][1:]:
+        body.pop()
+    for r in body:
         if len(r) <= max(list(col.values()) + [rst]) or not r[col["shaper_clip"]].strip():
             continue
-        if r == last:                         # Signal Tap may repeat the last line
+        if r == last:                         # or with the same one
             continue
         last = r
         vals = [r[i].strip().strip('"').upper() for i in list(col.values()) + [rst]]
