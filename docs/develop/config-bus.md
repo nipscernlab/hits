@@ -21,7 +21,8 @@ with less hardware wins.
    and writes the vectors into the memories of the simulator.
 2. The protocol: the register map and the rules for using it.
 3. One adapter per kind of controller, outside the core: the ports of SAPHO,
-   Avalon-MM for the ARM processor of the DE10-Nano, AXI4-Lite for Zynq. The
+   Avalon-MM for the ARM processor of the DE10-Nano (which today writes the bus through
+   a register, see [The board with the ARM processor](board-with-arm.md)), AXI4-Lite for Zynq. The
    core is the same for all of them.
 
 ## The modules
@@ -50,9 +51,9 @@ wider values go in pieces of 16 bits.
 
 The controller and `hits` share the clock. Nothing crosses clock domains, and a
 run, a stop or a write takes effect on the next edge. A controller on another
-clock is left for later; the place for it is the `RUN` bit and the vector
-writes, and the scalar writes would need a synchronizer such as the one the ARM
-board uses for the occupancy and the pedestal.
+clock needs a synchronizer before the bus, such as the one of the board with the ARM
+(`hits_hps_bridge.v`), which brings one write at a time from 50 MHz to the clock of
+`hits`.
 
 ## Running and stopping
 

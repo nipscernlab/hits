@@ -3,7 +3,7 @@
 `projects/de10_nano_arm/` is the project HITS started from: the
 DE10-Nano with its hard processor system (HPS), a dual-core ARM processor, built
 on the reference design of Terasic. The simulator and a reconstruction technique
-run in the FPGA, and a program on the ARM sets the occupancy and the pedestal
+run in the FPGA, and the ARM sets the occupancy and the pedestal
 while it runs. It is development, not product: it ties the simulator to one
 board, to the Platform Designer (Qsys) system of that board and to an operating
 system image.
@@ -26,14 +26,49 @@ testbench and goldens are at the tag `last-with-reconstruction` (see
 `hardware/reconstruction/README.md`).
 
 The project is split in `hardware/` (the Quartus project) and `software/` (the
-ARM side). The top is `hardware/de10_nano_soc_ghrd.v`. It takes the occupancy and the offset from
-bits [6:0] and [19:7] of a register that the HPS writes, and brings them into
-the clock domain of the simulator through a two-flop synchronizer, accepting a value only
-when two consecutive samples agree. The register has room for 7 bits of
-occupancy: they are the top bits of the 16-bit occupancy of `hits`, and the top
-module adds the 9 low bits (506 with `USE_ENERGY_LORENZETTI`, 0 otherwise). The
-older round-robin and leap generators also draw only 7 bits and compare them with
-the top 7 bits of `occupancy`, so with them the occupancy moves in steps of 1/128.
+ARM side). The top is `hardware/de10_nano_soc_ghrd.v`.
+
+## How the ARM configures HITS
+
+The ARM writes the configuration bus of HITS ([The configuration bus](config-bus.md))
+through the 32-bit register of the lightweight bridge that the board already had, with
+no change to the Platform Designer system (issue #9). Each word carries one write.
+Table 1 gives its fields.
+
+Table 1: the word the ARM writes, at the address 0xFF203000.
+
+| Bits | Field | Meaning |
+|---|---|---|
+| 15 to 0 | `VALUE` | the value of the register |
+| 19 to 16 | `ADDRESS` | the register of the bus |
+| 20 | `STROBE` | the write happens when it goes from 0 to 1 |
+| 31 to 21 | | zero |
+
+A write is two words: the first with `STROBE` = 1, the second equal to it with
+`STROBE` = 0, each held for at least 1 µs. Pedestal 146 is `0x00140092`, then
+`0x00040092`. The bridge runs at 50 MHz and the simulator at 40 MHz:
+`hits_hps_bridge.v` takes the word through a two-flop synchronizer, accepts it only when
+two consecutive samples agree, and gives one cycle of `wr` when `STROBE` rises.
+`hits_arm_cfg.v` joins it to the registers, `rtl/hits/hits_cfg.v`.
+
+- At power-up the occupancy is 32768 and the pedestal 146.
+- KEY0 resets the simulator and not the registers, so what the ARM wrote stays.
+- `RUN` = 0 holds the simulator in reset, and `RUN` = 1 restarts it.
+- LED7 to LED1 show the bits 15 to 9 of the occupancy.
+- Only `CONTROL`, `OCCUPANCY` and `PEDESTAL` have effect: the simulator of this board
+  is `hits_reco`, which has no port yet for the mode, the orbit, the phase and the
+  vectors.
+- Nothing can be read back: the board has no input register for it.
+
+On the PC, `software/hits_config/hits_config.py` makes the writes, running `devmem` on
+the board through `ssh`. The testbenches of the two modules are in
+`hardware/testbench/`; they are not in the regression, which does not mix the circuit of
+`rtl/` with those of the projects. Until 2026-12-26 the register held the occupancy (7
+bits) and the pedestal directly.
+
+This path was simulated and compiled, and has not run on the board yet.
+
+## Compiling and loading
 
 The README of the project folder,
 [`projects/de10_nano_arm/README.md`](https://github.com/nipscernlab/hits/blob/main/projects/de10_nano_arm/README.md),
@@ -49,8 +84,6 @@ from the image of the card on 2026-10-28:
   switch ON.
 - The bitstream on the card was compiled by Quartus Prime Lite 23.1std.1; the guide
   asks for that version.
-- The ARM program is built statically (Arm GNU Toolchain), so it does not depend on
-  the libraries of the image (Angstrom v2014.12, glibc 2.20).
 
 The bitstream on the card and the prebuilt `.sof` and `.rbf` in
 `hardware/output_files/` are those of 2025-06-12 and predate the synchronizer;
@@ -58,7 +91,7 @@ compiling the project gives the current design. A compiled bitstream of a recent
 commit is in the pre-releases `board-bitstream-v<n>` ([Releases](releases.md)).
 
 The files that Platform Designer, Quartus and the SoC EDS generate are not in git, except the prebuilt
-bitstreams in `hardware/output_files/` and the ARM program binary.
+bitstreams in `hardware/output_files/`.
 Before the first compilation, generate the HPS system with
 `qsys-generate soc_system.qsys --synthesis=VERILOG` in `hardware/`; the README of the folder,
 [`projects/de10_nano_arm/README.md`](https://github.com/nipscernlab/hits/blob/main/projects/de10_nano_arm/README.md),

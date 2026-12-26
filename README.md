@@ -88,7 +88,7 @@ noise with sigma = 4 ADC.
 | Noise | Gaussian (segmented inverse CDF), the sigma = 4 tables, the sigma = 8 tables | macro `USE_NOISE_TABLES` or `USE_NOISE_SIGMA8`; the round_robin and leap generators always use the tables | Gaussian, sigma = 4 (since 2026-10-02) |
 | ADC quantization | round to nearest, truncate | macro `USE_ADC_FLOOR` (truncate) | round (since 2026-10-03) |
 | CSA + CR-4RC pipeline | on, off | macro `USE_SHAPER_NO_PIPE` (off) | on (input register since 2026-10-03; full pipeline, latency 5, since 2026-10-14) |
-| Occupancy, pedestal | 16-bit occupancy (hit probability occupancy/65536; the round_robin and leap generators use its top 7 bits), 13-bit offset | registers `OCCUPANCY`, `PEDESTAL` of the configuration bus, starting at the parameters `OCCUPANCY_INIT`, `PEDESTAL_INIT` (docs/guide/configuring.md); on the board with the ARM, the top 7 bits from the HPS (`./change_occupancy`) | 0, 0 (the testbench and the boards set their own) |
+| Occupancy, pedestal | 16-bit occupancy (hit probability occupancy/65536; the round_robin and leap generators use its top 7 bits), 13-bit offset | registers `OCCUPANCY`, `PEDESTAL` of the configuration bus, starting at the parameters `OCCUPANCY_INIT`, `PEDESTAL_INIT` (docs/guide/configuring.md); on the board with the ARM, the same registers, written from the PC with `hits_config.py` | 0, 0 (the testbench and the boards set their own) |
 | Occupancy bypass | `OCC_BYPASS` = 1: a hit on every filled bunch crossing | synthesis parameter of `hits` | no bypass |
 | Pulse phase (FENICS, CSA + CR-4RC, CR-RC^n, LAr) | fixed phase `PHASE0` (−32..31 steps of 0.390625 ns); Gaussian jitter per hit `SIGMA_PS` (ps, no cut) | synthesis parameters of `hits`; in `hits_tb.v`, `-DUSE_PHASE0=<n>` and `-DUSE_PHASE_SIGMA_PS=<ps>` | none (`PHASE0` = 0, `SIGMA_PS` = 0: the shaper of before, bit for bit; since 2026-10-17) |
 
@@ -196,7 +196,7 @@ projects/de10_nano/              Quartus project for the DE10-Nano: no HPS, no Q
 projects/zybo/                   Vivado: hits_vivado.tcl synthesizes the core out of context for any part (default xc7z010clg400-1); not yet a board project
 projects/de10_nano_arm/          The DE10-Nano SoC (FPGA + ARM/HPS): simulator + reconstruction technique; its README says what is generated and how
 projects/de10_nano_arm/hardware/ The Quartus project (Qsys, SignalTap, PLL, reconstruction/, output_files/)
-projects/de10_nano_arm/software/ The ARM side: change_occupancy (sets occupancy and pedestal), the boot script, the hps_0.h generator
+projects/de10_nano_arm/software/ The ARM side: hits_config.py (sets occupancy and pedestal from the PC), the boot script, the hps_0.h generator
 projects/de10_nano_arm/tools/    compare_capture.py (a SignalTap capture against the simulation, board_reference.v), plot_signaltap.m (plots a capture)
 projects/de2_115_sapho/          The DE2-115: HITS configured from a menu on SAPHO (PS/2 keyboard, VGA screen), displays and Signal Tap
 verification/regress.py          The regression (and compare_vcd.py, the comparison)
@@ -517,14 +517,14 @@ Platform Designer window of 24.1, which upgrades the IP.
    card, then Linux boots.
 3. Find the board IP (IP scanner or serial console) and connect over SSH
    (login `root`, password `simhits`).
-4. Run `./change_occupancy` and follow the menu to change the occupancy or the
-   pedestal offset at runtime. Its source and a
-   statically linked binary are in `projects/de10_nano_arm/software/change_occupancy/`;
-   the binary in the image (2025) has the bug of issue #7, and the guide of the
-   project replaces it.
+4. Set the occupancy and the pedestal while it runs. With the bitstream of the image,
+   run `./change_occupancy` on the board and follow the menu (that binary, of 2025, has
+   the bug of issue #7). With the design of today, run on the PC
+   `projects/de10_nano_arm/software/hits_config/hits_config.py`, as the guide of the
+   project explains.
 5. To observe the internal signals: open `projects/de10_nano_arm/hardware/DE10_NANO_SoC_GHRD.qpf`
    in Quartus, connect the USB-Blaster II, open `stp1.stp` (SignalTap) and press
-   *Autorun Analysis*. The effect of the SSH menu is visible live.
+   *Autorun Analysis*. The effect of step 4 is visible live.
 
 To rebuild the FPGA design instead of using the prebuilt bitstream: generate the
 HPS system and compile, as `projects/de10_nano_arm/README.md` explains (the

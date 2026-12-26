@@ -2,8 +2,9 @@
 
 The DE10-Nano with its hard processor system (HPS, a dual-core ARM), built on the
 reference design (GHRD) of Terasic. HITS and a reconstruction technique run in
-the FPGA; a program on the ARM sets the occupancy and the pedestal while it runs.
-How the top brings the values of the ARM into the clock of HITS is in
+the FPGA; the ARM writes the configuration bus of HITS while it runs, and a program on
+the PC (`software/hits_config/`) sends it the occupancy and the pedestal over ssh.
+How the top brings the writes of the ARM into the clock of HITS is in
 [`docs/develop/board-with-arm.md`](../../docs/develop/board-with-arm.md).
 
 The first part of this README is a step-by-step guide: compile the design of
@@ -20,15 +21,21 @@ pole-zero cancellation (PZC). No macro is set in the `.qsf`.
 
 ### Before you start: what was checked, and what was not
 
-On 2026-10-28 the steps that do not need the board were run here, from a clean
-clone, with Quartus 23.1std.1: the HPS system generated, the trigger of Signal
-Tap set in its window, the project compiled, the `.rbf` written; the ARM program
-was built and run in an emulator, and the image of the card opened and read. The
-steps on the board were not run since the reorganization of 2026-10-21. The
-last design that ran on the board is the bitstream on the card of the image,
-written there on 2025-06-12 (the same file is the prebuilt `.rbf` of
-`hardware/output_files/`). What reading the image showed, and why some steps are
-the way they are:
+**The design of today was simulated and compiled, but has not run on the board yet.**
+Since 2026-12-26 the ARM writes the configuration bus of HITS, with a new meaning for
+the 32-bit word it writes; Steps 8, 10 and 13 say what the design should do, from its
+simulation. If the board does something else, report it.
+
+What did run on the board is the design of before, where the word was the occupancy
+and the pedestal themselves: the pre-release `board-bitstream-v1` (commit `ef32eec`),
+followed by the IC students in November 2026 through this guide of that time, from
+Step 6 on. Their capture of Step 11 equals the simulation in its 1791 samples after
+the reset. On 2026-12-18 they also wrote the word of the ARM from the PC with
+`hits_config.py` (`raw`, which lit and cleared the LEDs), so the path from the PC to
+the word is checked.
+
+What reading the image of the card showed on 2026-10-28, and why some steps are the
+way they are:
 
 - **The board loads the FPGA in U-Boot, from the FAT partition of the card**
   (`soc_system.rbf` next to `zImage`), before Linux starts. The image also has a
@@ -39,7 +46,8 @@ the way they are:
 - **The `.rbf` is written without compression.** The one on the card is exactly
   the output of `quartus_cpf -c` without compression (7,007,204 bytes). The
   compressed one (about 2.3 MB) is not what the board has ever loaded.
-- **The Quartus version.** That bitstream was compiled by Quartus
+- **The Quartus version.** The bitstream on the card (2025-06-12, the same file as the
+  prebuilt `.rbf` of `hardware/output_files/`) was compiled by Quartus
   Prime Lite **23.1std.1** (Build 993), and the project was last saved by it. Use
   that version. Quartus 24.1std also compiles the project (checked 2026-10-28),
   but no 24.1 bitstream has run on the board yet. The installer of 23.1std.1
@@ -55,14 +63,16 @@ If a step does not give what it says, **stop there** and report it (see
 - the DE10-Nano kit: the board, its 5 V power supply and the USB cable of its
   USB-Blaster II port (mini-USB);
 - a micro-SD card of at least 2 GB, and a card reader for the PC;
-- an Ethernet cable, and either a direct connection to the PC or a router or
-  switch on the same network as the PC: the image of the card has a fixed
-  address and does not ask for one by DHCP (Step 9);
+- an Ethernet cable, and a network that gives addresses (DHCP), with the PC on it
+  too: the wall outlet of the lab or a router (Step 9);
 - a mini-USB cable for the UART port of the board, for the serial console;
 - a Windows PC with:
   - Quartus Prime Lite **23.1std.1** with Cyclone V support (Signal Tap comes
     with it);
-  - Git, and Python 3 (for the comparison of Step 12);
+  - WSL with Ubuntu, and in it the packages `dos2unix`, `make` and
+    `build-essential`: `qsys-generate` of Quartus 23.1 needs them on Windows
+    (Step 2);
+  - Git, and Python 3 (for Steps 10 and 12);
   - 7-Zip, to extract the split image;
   - a tool to write a disk image to the card: balenaEtcher or Win32 Disk Imager;
   - an SSH client. Windows 10 and 11 already have `ssh` and `scp` in the
@@ -82,29 +92,32 @@ cd C:\hits
 git log --oneline -1
 ```
 
-**What you should see:** a commit equal to or later than the one that brought
-this guide (2026-10-28).
+**What you should see:** a commit of 2026-12-26 or later.
 
-**Shortcut: the ready bitstream.** The pre-release
+**There is no ready bitstream of this design yet.** The pre-release
 [`board-bitstream-v1`](https://github.com/nipscernlab/hits/releases/tag/board-bitstream-v1)
-has the `.rbf` and the `.sof` compiled with Quartus 23.1std.1 from commit
-`ef32eec`. With them, skip Steps 2 to 5: download its four files into
-`C:\hits\projects\de10_nano_arm\hardware\output_files\` (replacing the two that
-are there), and in PowerShell:
-
-```powershell
-cd C:\hits\projects\de10_nano_arm\hardware
-Get-Content output_files\SHA256SUMS
-Get-FileHash output_files\soc_system.rbf, output_files\DE10_NANO_SoC_GHRD.sof, signaltap\stp1.stp
-```
-
-**What you should see:** each hash equal to its line of `SHA256SUMS` (one in
-lowercase, the other in uppercase), including `signaltap\stp1.stp`: the window of
-Signal Tap needs the `.stp` of the same compilation as the `.sof`. If the `.stp`
-differs, the design changed after the release: go through Steps 2 to 5. Then go
-to Step 6. You still need Quartus 23.1 installed, for Signal Tap in Step 11.
+is the design of before: with it, `hits_config.py` sets wrong values. To use it, follow
+the README of its commit (`git show ef32eec:projects/de10_nano_arm/README.md`), with
+its own program on the ARM.
 
 ### Step 2: generate the HPS system
+
+On Windows, `qsys-generate` of Quartus 23.1 stops without WSL. Install it once, in
+PowerShell as administrator:
+
+```powershell
+wsl --install
+```
+
+Restart the PC. If the Ubuntu window does not open by itself, WSL came without it:
+run `wsl --install -d Ubuntu`. Then, in the Ubuntu terminal:
+
+```sh
+sudo apt update
+sudo apt install dos2unix make build-essential
+```
+
+(Reported by the IC students on 2026-12-24, on one PC.)
 
 The files that Platform Designer generates are not in git. Generate them once,
 before the first compilation, in the folder `hardware/`:
@@ -159,8 +172,8 @@ depending on the PC.
 hundred warnings are normal) and no critical warning *Timing requirements not met*.
 Two critical warnings *No exact pin location assignment(s)* are normal: they are
 about the memory pins of the HPS, in the design of Terasic. In *Fitter > Summary*:
-about 4950 ALMs, about 9000 registers, 51 RAM blocks, 4 DSP blocks, 1 PLL,
-172 pins (Quartus 23.1std.1 gave 4951 ALMs and 8972 registers on 2026-12-25; a
+about 5000 ALMs, about 9050 registers, 51 RAM blocks, 4 DSP blocks, 1 PLL,
+172 pins (Quartus 23.1std.1 gave 4990 ALMs and 9055 registers on 2026-12-26; a
 few dozen of difference are normal). The file
 `hardware/output_files/DE10_NANO_SoC_GHRD.sof` has the date and time of now.
 
@@ -208,8 +221,7 @@ copy C:\hits\projects\de10_nano_arm\hardware\output_files\soc_system.rbf E:\soc_
 
 Then eject the card in Windows before taking it out.
 
-**What you should see:** the two hashes equal (with the ready bitstream, also
-equal to the line of `soc_system.rbf` in `SHA256SUMS`). The copy of the old one
+**What you should see:** the two hashes equal. The copy of the old one
 (`soc_system_2025-06-12.rbf`) is how you go back (*Troubleshooting*).
 
 ### Step 8: boot the board
@@ -222,85 +234,69 @@ of the board gives another one (01010) for the images of Terasic, which this is
 not.
 
 **What you should see:** after about a minute Linux has booted with the new
-design. LED0 blinks once per second; LED1 to LED7 are on. They show the register
-that the ARM writes in Step 10, which starts at 18815 (`resetValue` of
-`led_pio` in `hardware/soc_system.qsys`), that is, `(146 << 7) | 127`: until then
-the simulator runs with occupancy 127 and pedestal 146. With the ready bitstream
-`board-bitstream-v1` the LEDs are the same, but the register starts at 65535,
-which is pedestal 511. LED1 to LED7 on: reported by the IC students on 2026-11-14.
+design. LED0 blinks once per second; of the others, only LED7 is on. LED7 to LED1 show
+the top 7 bits of the occupancy (bits 15 to 9), and the simulator starts with
+occupancy 32768, a hit in 50% of the filled crossings, and pedestal 146
+(`hardware/hits_arm_cfg.v`), before the ARM writes anything. If LED1 to LED7 are all
+on, the card still has a bitstream of before.
 
-### Step 9: find the board on the network, log in, and copy the ARM program
+### Step 9: find the board on the network
 
-The image of the card has a fixed address, `10.15.1.210/24` on `eth0`, and
-does not ask the router for one: it never appears in the list of DHCP clients of
-a router or in an IP scanner (found by the IC students on 2026-11-14 with
-`ip addr` on the serial console). There are two ways to reach it; neither has
-been checked on the board yet, so report which one you used:
+The board gets its address from the network, and the address changes: the IC students
+read 10.15.1.210, .221, .233 and .178 on four days, at the same wall outlet. The MAC
+address of the board also changes every time it is turned on, so the address cannot be
+reserved in the router. Read it every time you turn the board on: log in on the serial
+console (*Troubleshooting*) and run
 
-- **Cable straight to the PC:** give the Ethernet adapter of the PC a fixed
-  address on the same network, for example `10.15.1.100`, mask
-  `255.255.255.0`, no gateway (*Settings > Network > Ethernet > IP assignment*).
-  The address of the board is then `10.15.1.210`.
-- **Through the router of the lab:** log in on the serial console
-  (*Troubleshooting*) and give the board, for this session, a free address of
-  the network of the PC, for example on a `192.168.0.x` network:
+```sh
+ip addr show eth0
+```
 
-  ```sh
-  ip addr flush dev eth0
-  ip addr add 192.168.0.210/24 dev eth0
-  ```
-
-  The address is lost when the board is turned off. Ask before choosing it, so
-  that it does not collide with another machine.
-
-From the PC:
+The address is the one after `inet`. The login and the password of the image are in the
+README at the root of the repository, in *Running on the DE10-Nano board*. Then, from
+the PC:
 
 ```powershell
-scp C:\hits\projects\de10_nano_arm\software\change_occupancy\build\change_occupancy root@<IP of the board>:/home/root/change_occupancy_new
-ssh root@<IP of the board>
+ssh root@<IP of the board> "ls /sbin/devmem"
 ```
 
-The login and the password of the image are in the README at the root of the
-repository, in *Running on the DE10-Nano board*. On the board:
+The first time, `ssh` asks whether to trust the board: answer `yes`. With another
+MAC address the board may also come with an address that was of another machine, and
+`ssh` refuses it; the message says which line of `known_hosts` to remove.
+
+**What you should see:** `/sbin/devmem`, the program of the image that Step 10 uses.
+
+Without DHCP (a cable straight to the PC, for example), give the board an address by
+hand on the serial console, on the network of the PC; it is lost when the board is
+turned off:
 
 ```sh
-cd /home/root
-mv change_occupancy change_occupancy_2025-06-05
-mv change_occupancy_new change_occupancy
-chmod +x change_occupancy
-ls -l change_occupancy*
+ip addr flush dev eth0
+ip addr add 192.168.0.210/24 dev eth0
 ```
 
-The program in the image (2025-06-05) has the bug of
-[issue #7](https://github.com/nipscernlab/hits/issues/7): setting the occupancy
-cleared the lowest bit of the pedestal. The new one is corrected, and statically
-linked, so it does not depend on the libraries of the image.
+### Step 10: set the occupancy and the pedestal
 
-**What you should see:** a Linux prompt on the board, in `/home/root`, and the two
-programs listed: `change_occupancy` with 373,848 bytes, `change_occupancy_2025-06-05`
-with 9365 bytes.
+On the PC:
 
-### Step 10: set the occupancy and the pedestal from the ARM
-
-On the board:
-
-```sh
-./change_occupancy
+```powershell
+cd C:\hits\projects\de10_nano_arm\software\hits_config
+python hits_config.py <IP of the board> occupancy 16384
+python hits_config.py <IP of the board> occupancy 32768
+python hits_config.py <IP of the board> pedestal 146
 ```
 
-The program shows a menu: `1` sets the occupancy (0 to 127), `2` sets the
-pedestal, which the menu calls offset (-4096 to 4095), `0` exits. **Set both in
-the same run of the program**: each run starts from 0 in both, so a value set in
-an earlier run is lost when you set the other one.
+Each command shows the `ssh` line it runs and asks for the password of the board. The
+hit probability in each filled bunch crossing is occupancy/65536, so 16384 is 25% and
+32768 is 50%. The pedestal is in ADC counts. The other actions are `stop`, which holds
+the simulator in reset, `restart`, which starts it again from the beginning, and
+`raw`; `--dry-run` at the end shows the line without running it.
 
-Do option `1` with `64`, then option `2` with `146`, and leave the program open.
+**What you should see:** after `16384`, only LED6 on; after `32768`, only LED7 on. What
+you wrote stays when you press KEY0, and is lost when the board is turned off.
 
-The 7-bit occupancy of the menu is the top of the 16-bit occupancy of HITS: the hit
-probability in each filled bunch crossing is occupancy/128, so 64 is 50%. The
-board shows the occupancy on the LEDs: LED7 is its highest bit and LED1 its lowest.
-
-**What you should see:** after `64`, LED7 lights up and LED1 to LED6 stay off
-(64 = 1000000 in binary).
+Do not use the old program of the image, `./change_occupancy`: it writes the word of
+before, which this design ignores or takes as something else.
 
 ### Step 11: capture the restart of the simulator with Signal Tap
 
@@ -313,7 +309,7 @@ has the design, from the card.
 
 Press *Run Analysis* once (not the loop). Signal Tap waits for the trigger. **Press
 and release KEY0** on the board: it restarts the simulator, with the occupancy and
-the pedestal of Step 10 kept by the ARM.
+the pedestal of Step 10 kept in the registers.
 
 Then *File > Export*, format *Comma Separated Values File (.csv)*, and save as
 `C:\hits\capture_64.csv`.
@@ -321,8 +317,7 @@ Then *File > Export*, format *Comma Separated Values File (.csv)*, and save as
 **What you should see:** the *Data* tab with `rst_sync[1]` at 1 at the start and
 falling to 0 at the trigger; after it, `shaper_clip` with a baseline around 146
 and pulses where `event_bt` has energy, and `offset` = 146. `occupancy` shows 0:
-the tapped bits 6 to 0 are the low bits of the 16-bit occupancy, which this build
-holds at 0, and the 64 of the ARM is in bits 15 to 9, which are not tapped.
+only its bits 6 to 0 are tapped, and in 32768 the only bit at 1 is the 15.
 
 ### Step 12: compare the capture with the simulation
 
@@ -334,18 +329,18 @@ python compare_capture.py C:\hits\capture_64.csv
 ```
 
 `board_reference.csv`, next to the script, is the simulation of the same circuit
-with occupancy 64 and pedestal 146, from the moment the reset is released.
+with occupancy 32768 and pedestal 146, from the moment the reset is released.
 
 **What you should see:** `EQUAL to the simulation, sample by sample.`, with about
-2000 samples compared in `shaper_clip`, `event_bt` and `bt_mask_out`. If it says
+1800 samples compared in `shaper_clip`, `event_bt` and `bt_mask_out`. If it says
 `DIFFERENT`, keep the `.csv` and send it with the output.
 
-### Step 13: occupancy 0 and 127
+### Step 13: occupancy 0 and 65024
 
-In the program of Step 10, set the occupancy to `0` (keep the pedestal 146: set it
-again if you restarted the program) and capture again (*Run Analysis*, KEY0): no
-more pulses, only the baseline with noise around 146. Set it to `127` and
-capture: pulses in almost every filled crossing, piling up.
+Set the occupancy to `0` with `hits_config.py` and capture again (*Run Analysis*,
+KEY0): no LED on but LED0, no more pulses, only the baseline with noise around 146.
+Set it to `65024` (127/128) and capture: LED1 to LED7 on, and pulses in almost every
+filled crossing, piling up.
 
 ### Reporting
 
@@ -354,9 +349,9 @@ Send to Luciano, by e-mail:
 1. the commit of Step 1, the version of Quartus, and the *Fitter > Summary* of
    Step 4 (a screenshot);
 2. the size of Step 5 and the two hashes of Step 7;
-3. a photo of the LEDs with occupancy 64 (Step 10);
+3. a photo of the LEDs with occupancy 16384 and another with 32768 (Step 10);
 4. `capture_64.csv` and the output of Step 12;
-5. screenshots of Signal Tap with occupancy 0 and 127 (Step 13);
+5. screenshots of Signal Tap with occupancy 0 and 65024 (Step 13);
 6. for each step, "as expected" or what was different, with the exact message of
    the error if there was one.
 
@@ -365,9 +360,8 @@ Send to Luciano, by e-mail:
 - **Serial console:** connect a mini-USB cable to the UART port of the board and
   open a serial terminal (PuTTY, 115200 baud) on the COM port that appears; you
   get the Linux console there, and `ip addr` shows the address of the board.
-- **The board does not answer on the network:** check with `ip addr` on the
-  serial console that `eth0` has the address you expect (Step 9). The image
-  comes with `10.15.1.210/24` and no DHCP.
+- **The board does not answer on the network:** its address changes; read it again with
+  `ip addr` on the serial console (Step 9).
 - **LED0 does not blink after Step 8:** first check that all six switches of SW10
   are ON. Then go back to the old design: put the card in the PC, copy
   `C:\hits\soc_system_2025-06-12.rbf` over `E:\soc_system.rbf`, boot again, and
@@ -380,8 +374,8 @@ Send to Luciano, by e-mail:
   compilation (Steps 4 and 5).
 - **Signal Tap never triggers:** check that the trigger is the falling edge of
   `rst_sync[1]` (Step 3) and press KEY0 after *Run Analysis*, not before.
-- **`./change_occupancy` says it cannot open `/dev/mem`:** you are not logged in as
-  `root`.
+- **`hits_config.py` runs and nothing changes:** check that the LEDs were as in Step 8
+  when the board started; if they were all on, the card has a bitstream of before.
 - **`/home/root/soc_system.rbf`:** do not put a bitstream there. The boot script
   `fpga_load` of the image would copy it to `/dev/fpga0`, which on this kernel is a
   plain file, and the FPGA would not change.
@@ -392,7 +386,10 @@ Send to Luciano, by e-mail:
 hardware/                        the Quartus project: open hardware/DE10_NANO_SoC_GHRD.qpf
   DE10_NANO_SoC_GHRD.qpf .qsf    the project
   DE10_NANO_SOC_GHRD.sdc         timing constraints
-  de10_nano_soc_ghrd.v           the top: the HPS system, the PLL, the synchronizer, HITS and the technique
+  de10_nano_soc_ghrd.v           the top: the HPS system, the PLL, HITS and the technique
+  hits_arm_cfg.v                 the registers the ARM writes (rtl/hits/hits_cfg.v) and the reset of the simulator
+  hits_hps_bridge.v              from the word of the ARM to the configuration bus, with the synchronizer
+  testbench/                     the testbenches of these two; the command to run each is in its first lines
   soc_system.qsys                the HPS system, source of Platform Designer
   *_board_info.xml               board data for the device tree
   ip/pll_40mhz/                  the 40 MHz PLL
@@ -401,8 +398,8 @@ hardware/                        the Quartus project: open hardware/DE10_NANO_So
   signaltap/stp1.stp             the SignalTap configuration
   output_files/                  the prebuilt .sof and .rbf (the bitstream of the card), the programmer chain .cdf, sof_to_rbf.bat
 software/                        the ARM side
-  generate_hps_qsys_header.sh    writes software/hps_0.h, the addresses the ARM program uses
-  change_occupancy/              the program that sets the occupancy and the pedestal (main.c, Makefile, prebuilt binary)
+  hits_config/                   hits_config.py, the program on the PC that configures HITS (Step 10), and its test
+  generate_hps_qsys_header.sh    writes software/hps_0.h, the addresses of the peripherals, for a C program on the ARM
   linux/fpga_load                a boot script of the image; on its kernel it does not program the FPGA (Running it on the board)
 tools/
   board_reference.v, .csv        the simulation that a capture of Step 12 is compared with
@@ -413,8 +410,7 @@ tools/
 The SD-card image of the release `linux-image-v1` holds a bitstream of
 2025-06-12, older than the HITS of today, and so do the `.sof` and `.rbf` in
 `hardware/output_files/` until someone compiles. The pre-releases
-`board-bitstream-v<n>` hold compiled ones of a recent commit (the shortcut after
-Step 1).
+`board-bitstream-v<n>` hold compiled ones of the commit of their tag (see Step 1).
 
 ## What is generated, and how
 
@@ -445,26 +441,12 @@ These files are not in git (`.gitignore`); each tool writes them.
    `sof_to_rbf.bat` turns the `.sof` into the `soc_system.rbf` that the image
    loads at boot.
 
-3. **`hps_0.h` and the ARM program**: `software/generate_hps_qsys_header.sh` runs
+3. **`hps_0.h`**: `software/generate_hps_qsys_header.sh` runs
    `sopc-create-header-files` (it comes with Quartus, in `quartus/sopc_builder/bin/`)
-   on `hardware/soc_system.sopcinfo` and writes `software/hps_0.h`; `LED_PIO_BASE`
-   is 0x3000, the same since 2025. The binary in `software/change_occupancy/build/`
-   (2026-10-28, with the correction of issue #7) was built in WSL with the Arm GNU
-   Toolchain 13.3.rel1 (`arm-none-linux-gnueabihf`) and the headers of
-   `github.com/altera-opensource/intel-socfpga-hwlib` (`armv7a/hwlib/include`),
-   statically linked, so that it does not depend on the glibc 2.20 of the image:
-
-   ```sh
-   cd projects/de10_nano_arm/software/change_occupancy
-   HWLIB=~/intel-socfpga-hwlib/armv7a/hwlib/include   # where that repository was cloned
-   arm-none-linux-gnueabihf-gcc -std=gnu99 -Wall -O2 -static -I../ -I$HWLIB -I$HWLIB/soc_cv_av \
-       -Dsoc_cv_av -o build/change_occupancy main.c && arm-none-linux-gnueabihf-strip build/change_occupancy
-   ```
-
-   It was run in `qemu-arm` with a file in place of `/dev/mem`: pedestal 147 and
-   occupancy 64, in either order, give the word 0x049c0 at the PIO (the binary of
-   before gave a pedestal of 146 when the occupancy came second). The `Makefile` is
-   the one of the Intel SoC EDS 17.0, which built the binary of before.
+   on `hardware/soc_system.sopcinfo` and writes `software/hps_0.h`. Nothing here uses it
+   today: `hits_config.py` has the only address it needs, `LED_PIO_BASE` = 0x3000 on
+   the lightweight bridge. The C program that ran on the ARM until 2026-12-26,
+   `change_occupancy`, is in the release 1.1.1.
 
 4. **The preloader, u-boot and the device tree** (`software/spl_bsp/`,
    `hardware/soc_system.dts`, `hardware/soc_system.dtb`): the files that were in
