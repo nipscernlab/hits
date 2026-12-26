@@ -84,11 +84,7 @@ one of those hashes is a decision about a paper, not a fix.
   first and is refused if it fails. It tests the working tree.
 - On every push to `main` and every pull request, in CI
   (`.github/workflows/regression.yml`, check `regression`), followed by the
-  simulation of the menu of the DE2-115 (`projects/de2_115_sapho/sim/run.sh`). A
-  job of its own runs the check of the gamma online filter
-  (`projects/agilex5_gamma_online/sim/run.sh`: the circuit in Verilator against its
-  model, bit for bit, with no golden); it does not touch `rtl/` and is not part of
-  the regression.
+  simulation of the menu of the DE2-115 (`projects/de2_115_sapho/sim/run.sh`).
 - On every tag `v<version>`, before the release is made
   (`.github/workflows/release.yml`).
 
