@@ -22,6 +22,7 @@ Table 1: releases of HITS.
 |---|---|---|
 | 1.0.0 | the first release: the HITS of the revised paper, with the phase of the pulse | `main`, on the same commit as the tag `paper-jsen-2026-r1` |
 | 1.1.0 | the CR-RC^n and LAr shapers, with the phase of the pulse; the FENICS files without the number of the study (`MEM_PH_FENICS`, with `MEM_PH_F34` still accepted); the PZC of the board with the ARM with the zero on the FENICS pole and the fractional pedestal | `main` |
+| 1.1.1 | the board with the ARM starts with pedestal 146 and occupancy 127 before the ARM writes (it started with pedestal 511); `rtl/` is the one of 1.1.0 | `main` |
 
 The tag `abandoned-release-2.x` is not a release: it keeps a version 2 that was planned in October 2026 and
 abandoned before any release, when the plan became a single line of versions.
