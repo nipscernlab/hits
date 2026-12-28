@@ -25,7 +25,7 @@ test the configuration bus ([The configuration bus](config-bus.md)): the
 testbench loads through the bus, into a `hits` whose memories start with
 every bit at 1, the configuration a `hits_core` next to it gets as constants,
 checks every memory word and register, and compares the outputs of the two on
-every cycle; any difference prints an error. The `reconstruction` build compiles
+every cycle; any difference prints an error. The `reconstruction` builds compile
 only the PZC of the board with the ARM
 (`projects/de10_nano_arm/hardware/reconstruction/pzc/pzc_ped_track.v`) and its
 testbench `pzc_tb.v`, which makes a synthetic input with integers only: a
@@ -66,6 +66,7 @@ Table 1: the builds of the regression and their goldens (in `verification/golden
 | `bus_jitter` | bus | `TB_JITTER USE_SHAPER_CSA_CR4RC` | `hits_config_tb_golden_jitter.vcd` |
 | `bus_sapho` | bus | `TB_SAPHO` (through the SAPHO adapter, FENICS) | `hits_config_tb_golden_sapho.vcd` |
 | `pzc` | reconstruction | none (the PZC of the board with the ARM, alone, on a synthetic input) | `pzc_tb_golden.vcd` |
+| `pzc_31_gaps` | reconstruction | `TB_31_GAPS` (the same PZC built for a filling scheme with only gaps of 31 BC) | `pzc_tb_golden_31_gaps.vcd` |
 
 The comparison ignores only what is not behavior: the `$date` and `$version`
 blocks, the `RTL_DIR` path of the testbench, and the order of value changes

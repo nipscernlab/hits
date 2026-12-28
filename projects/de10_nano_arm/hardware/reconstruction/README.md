@@ -52,7 +52,7 @@ comparing them.
 
 `pzc_ped_track.v` cancels the slow pole of the AC coupling with an integrator,
 `io_out = (M+1)*(in-ped) + accumulator`, and works on its baseline only inside
-long gaps of the bunch train (the mask low for `BT_NUM` = 16 samples):
+long gaps of the bunch train (the mask low for `BT_NUM` samples, 16 by default):
 
 - `M_FACTOR` = 1935 puts the zero on the dominant slow pole of the FENICS shaper,
   48.4 µs (89 % of the slow area of the 14-pole fit in `shaper_fenics.v`; the
@@ -93,6 +93,32 @@ the accumulator holds the baseline: 42, 59 and 71 ADC after the first three
 orbits with the input at 100 ADC. On the DE10-Nano (the module alone, Quartus
 23.1, slow 100 °C corner) it takes 151 ALMs, 170 registers and 1 DSP block at
 78.1 MHz, against 211 ALMs, 300 registers and 2 DSP blocks at 61.0 MHz before.
+
+### The type of collision
+
+Since 2026-12-28 (issue #67) the wait (`BT_NUM`) and the average (`K_CORR`) of the
+accumulator correction are not numbers to set. The parameter `COLLISION_TYPE`
+names the filling scheme and selects them:
+
+| `COLLISION_TYPE` | Scheme | `BT_NUM` | `K_CORR` |
+|---|---|---|---|
+| `"2017"` (default) | 2544 bunches, trains of 48, gaps of 31 and 35 BC | 16 | 16 |
+| `"mc23"` | the same pattern as `"2017"` | 16 | 16 |
+| `"2448b"` | 2448 bunches, gaps of 31 and 62 BC | 16 | 16 |
+| `"2748b"` | 2740 bunches, gaps of 31 and 39 BC | 16 | 16 |
+| `"hllhc"` | 2736 bunches, trains of 72, the HL-LHC baseline: only gaps of 31 BC | 8 | 16 |
+| `"8b4e"` | 1960 bunches, 8 filled and 4 empty BC: only gaps of 31 BC | 8 | 16 |
+
+A gap gets a correction only if it has more than `BT_NUM` + `K_CORR` empty bunch
+crossings (BC). With 16 and 16, a scheme whose gaps have 31 BC gets it only in
+the abort gap, and the 16.6 µs pole that the zero does not cancel lets the output
+drift along the orbit. The pairs were chosen with a floating-point model.
+
+On the board, set `PZC_COLLISION_TYPE` in `hardware/de10_nano_soc_ghrd.v` and
+compile again. ⚠️ It must match the bunch-train mask of the simulator: nothing
+checks that. The mask of this repository (`bunch_train_mask.mif`) has gaps of 31,
+35 and 46 BC, so the default fits it. A name out of the table stops the
+compilation. The build `pzc_31_gaps` of the regression checks the second pair.
 
 ## Quartus
 
