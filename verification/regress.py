@@ -136,6 +136,9 @@ BUILDS = {
     # no divergence reset; issue #50), checked bit for bit against a cycle model of the
     # module when the golden was made (2026-12-11)
     "pzc":           ("reconstruction", [], "pzc_tb_golden.vcd"),
+    # the same PZC built for a filling scheme with only gaps of 31 BC (COLLISION_TYPE
+    # "hllhc", BT_NUM 8; issue #67), checked against the same model (2026-12-28)
+    "pzc_31_gaps":   ("reconstruction", ["TB_31_GAPS"], "pzc_tb_golden_31_gaps.vcd"),
 }
 
 # Goldens that must NEVER change: sha256 of the file with LF line endings.
@@ -325,7 +328,7 @@ def main():
             print("Only builds of the configuration bus failed: the core is intact, "
                   "hits, hits_cfg or their testbench changed.")
         elif groups == {"reconstruction"}:
-            print("Only the PZC build failed: the simulator is intact, "
+            print("Only builds of the PZC failed: the simulator is intact, "
                   "pzc_ped_track.v or its testbench changed.")
         print("regression: %d/%d builds FAILED: %s"
               % (len(failed), len(requested), ", ".join(n for n, _ in failed)))

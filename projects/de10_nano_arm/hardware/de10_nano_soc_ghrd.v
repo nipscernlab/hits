@@ -321,6 +321,9 @@ assign LED[0] = led_level;
 	wire signed [16:0] noise_out;
 
 	parameter PZC_M_FACTOR = 1935;   // zero on the 48.4 us pole of the FENICS shaper (issue #50)
+	// Filling scheme that the PZC is built for: "2017", "mc23", "2448b", "2748b", "hllhc" or
+	// "8b4e" (reconstruction/pzc/pzc_ped_track.v). It must match the bunch-train mask.
+	parameter PZC_COLLISION_TYPE = "2017";
 	// Random generator of the simulator (rtl/components/random/rng.v): "xoshiro" (default),
 	// "round_robin" (the 7-LFSR bank of the SBCCI 2025 paper) or "leap".
 	// The HITS of Fabio's Sensors Journal paper (tag paper-jsen-2026) is
@@ -331,6 +334,7 @@ assign LED[0] = led_level;
   hits_reco 
 	#(
 		.PZC_M_FACTOR(PZC_M_FACTOR),
+		.PZC_COLLISION_TYPE(PZC_COLLISION_TYPE),
 `ifdef USE_ENERGY_LORENZETTI
 		// the revised paper's spectrum (paper_r1 with USE_SHAPER_CSA_CR4RC):
 		// set the occupancy to 65530 from the ARM (65530/65536 is P(deposit))

@@ -426,6 +426,7 @@ fails, the core changed. The `bus` builds test the configuration bus (see
 | `bus_jitter` | bus | `TB_JITTER USE_SHAPER_CSA_CR4RC` | `hits_config_tb_golden_jitter.vcd` |
 | `bus_sapho` | bus | `TB_SAPHO` (through the SAPHO adapter, FENICS) | `hits_config_tb_golden_sapho.vcd` |
 | `pzc` | reconstruction | none (the PZC of the board with the ARM, alone, on a synthetic input) | `pzc_tb_golden.vcd` |
+| `pzc_31_gaps` | reconstruction | `TB_31_GAPS` (the same PZC built for a filling scheme with only gaps of 31 BC) | `pzc_tb_golden_31_gaps.vcd` |
 
 The comparator ignores only run metadata (`$date`, `$version` and the testbench
 `RTL_DIR` path parameter). Intentional behavior changes require regenerating the

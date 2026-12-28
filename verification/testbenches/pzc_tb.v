@@ -16,6 +16,9 @@
 //     AC-coupled shaper does; 1 pulse in 256 is large (about 400 ADC at peak).
 // The PZC runs with the parameters of the board: NBITS_OUT 29 and the default
 // M_FACTOR (1935). The VCD holds the inputs and outputs of the PZC, cycle by cycle.
+// Compiled with -DTB_31_GAPS the empty BC between batches are 31, not 46, and the
+// PZC is built for "hllhc", a scheme with no longer gap besides the abort gap
+// (build pzc_31_gaps, issue #67).
 // Compiled with -DPZC_TB_TEXT it also writes pzc_tb.txt (bt_mask in io_out
 // pedestal per cycle), to check the run against a model of the module.
 `timescale 1ns/100ps
@@ -24,6 +27,13 @@ module pzc_tb;
     localparam N_ORBITS = 6;
     localparam N_CYCLES = ORBIT * N_ORBITS;
     localparam Q        = 16;                    // fraction bits of the pulse filters
+`ifdef TB_31_GAPS
+    localparam EXTRA = 23;                       // empty BC after the 8 that end a batch: gaps of 31
+    localparam COLLISION_TYPE = "hllhc";
+`else
+    localparam EXTRA = 38;                       // gaps of 46
+    localparam COLLISION_TYPE = "2017";
+`endif
 
     reg clk = 1'b0, rst = 1'b1;
     reg bt_mask = 1'b0;
@@ -31,7 +41,7 @@ module pzc_tb;
     wire signed [28:0] io_out;
     wire signed [11:0] pedestal;
 
-    pzc_ped_track #(.NBITS_IN(12), .NBITS_OUT(29)) dut (
+    pzc_ped_track #(.NBITS_IN(12), .NBITS_OUT(29), .COLLISION_TYPE(COLLISION_TYPE)) dut (
         .clk(clk), .rst(rst), .bt_mask_out(bt_mask), .in(in),
         .pedestal(pedestal), .io_out(io_out)
     );
@@ -59,7 +69,7 @@ module pzc_tb;
                 for (k = 0; k < 48; k = k + 1) mask_mem[p + k] = 1'b1;
                 p = p + 56;
             end
-            p = p + 38;
+            p = p + EXTRA;
         end
 `ifdef PZC_TB_TEXT
         ft = $fopen("pzc_tb.txt", "w");
