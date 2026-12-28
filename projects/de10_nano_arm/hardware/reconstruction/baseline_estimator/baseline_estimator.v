@@ -1,4 +1,4 @@
-// F14: the COMPLETE baseline estimator (stage 2): level tracker + shape per BCID
+// The COMPLETE baseline estimator: level tracker + shape per BCID
 // + interpolation by a slope accumulator.
 //
 //   at each ANCHOR i:  L    += (x - s[i] - L) >> K_LEVEL
@@ -26,7 +26,7 @@
 // DEAD ZONE, the trap that applies to BOTH shifts: without fraction bits, `>> K`
 // of anything below 2^K gives zero and the filter stops learning. At `>> K_SHAPE`
 // (8) the increment is 16 times smaller than at `>> K_LEVEL` (4), so it is WORSE
-// there: measured in F14, with FRAC = 0 the shape does not just stop helping, it
+// there: measured, with FRAC = 0 the shape does not just stop helping, it
 // makes the estimator WORSE (1.496 against 1.420 with no shape at all). No error
 // is raised.
 
@@ -80,7 +80,7 @@ module baseline_estimator #(
     // that is ASYNCHRONOUSLY. The Cyclone V memory block requires a REGISTERED
     // READ ADDRESS, so synthesis put everything in logic: measured in Quartus,
     // 8285 ALMs + 9255 registers (= 654 x 14, the whole RAM became a bank of
-    // flip-flops) and ZERO memory blocks. See F15.
+    // flip-flops) and ZERO memory blocks.
     //
     // THE PREFETCH COMES FOR FREE because `ia` advances exactly 1 per anchor:
     // the `s[ia+1]` read at anchor k IS the `s[ia]` that anchor k+1 needs. It is
@@ -94,7 +94,7 @@ module baseline_estimator #(
     // AND THE ARITHMETIC IS IDENTICAL. Between anchor k-1 and k the only write
     // is to `s_ram[i_{k-1}]`, an address different from i_k and from i_k+1, so the
     // prefetched value is the one the asynchronous read would give. Checked bit for
-    // bit against the model (F15): 0 differences in 400 orbits.
+    // bit against the model: 0 differences in 400 orbits.
     // Only the START changes: `prime` spends one cycle after reset loading
     // s_a/s_b/rc. Since the first anchor comes >= 13 cycles later, there is no conflict.
     reg signed [WS-1:0]  s_ram [0:N_ANCHORS-1];

@@ -12,9 +12,9 @@
 //   |x| = c0 + c1 t + c2 t^2, evaluated by Horner in integers.
 //
 // The coefficients (noise_gauss_s4.mif, 256 words of {c0[20:0], c1[14:0],
-// c2[9:0]}, 232 used) are GENERATED, with sigma = 4 ADC built in: research vault
-// Simulador_Pulsos_FPGA/05_Ruido_Eletronico/gerar_rom_gauss.py, from the integer
-// model in icdf_segmentado.py, which this module reproduces bit for bit.
+// c2[9:0]}, 232 used) are GENERATED, with sigma = 4 ADC built in, from an integer
+// model of the segmented inverse CDF, which this module reproduces bit for bit
+// (docs/develop/generated-files.md).
 // Measured on that model (exact counts over the 2^31 values of u): magnitude
 // error below half an output LSB (2^-5 ADC), Gaussian tail up to the largest
 // value, 6.34 sigma; the old tables stop at 6.48 sigma with 120x too much

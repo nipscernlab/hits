@@ -28,10 +28,9 @@ value, **6.34 sigma**. Above it nothing: a true Gaussian goes beyond 6.34 sigma
 once every ~2 minutes at 40 MHz. The tables (next section) stop at 6.48 sigma
 with 120x too much probability above 6 sigma.
 
-The coefficients are generated, not written by hand: research vault
-`Simulador_Pulsos_FPGA/05_Ruido_Eletronico/gerar_rom_gauss.py`, from the model
-in `icdf_segmentado.py`. The RTL matches that model on 408 354 vectors (every
-segment edge, both signs, 0 differences). 2 million samples from the RTL itself
+The coefficients are generated, not written by hand, from an integer model of
+the segmented inverse CDF (see `docs/develop/generated-files.md`). The RTL matches
+that model on 408 354 vectors (every segment edge, both signs, 0 differences). 2 million samples from the RTL itself
 (xoshiro + `noise_gauss.v`): sigma 3.998 ADC, kurtosis 2.997, chi-square of the
 magnitude against the exact distribution the ROM defines p = 0.76, sign balanced
 (0.5001 +- 0.0004), autocorrelation at lags 1 to 10 within 1.3 sigma of zero.

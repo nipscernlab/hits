@@ -104,7 +104,7 @@ def channels(c):
             nxt = jump(s)
             assert pack(nxt) == apply(t64, pack(s)), "jump constants disagree with T^(2^64)"
             s = nxt
-        print(f"canal {k}: .XO_SEED_HIT({verilog(out[0])}), .XO_SEED_ENERGY({verilog(out[1])}), "
+        print(f"channel {k}: .XO_SEED_HIT({verilog(out[0])}), .XO_SEED_ENERGY({verilog(out[1])}), "
               f".XO_SEED_NOISE({verilog(out[2])}), .XO_SEED_PHASE({verilog(long_jump(out[0], t96))})")
 
 

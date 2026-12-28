@@ -5,9 +5,9 @@
 // ============================================================================
 `timescale 1ns/10ps
 module pll_40mhz_de10 (
-    input  wire refclk,    // 50 MHz da placa
+    input  wire refclk,    // 50 MHz of the board
     output wire outclk_0,  // 40 MHz
-    output wire locked     // 1 = o relogio de 40 MHz ja esta firme
+    output wire locked     // 1 = the 40 MHz clock is stable
 );
 
     altera_pll #(

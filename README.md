@@ -122,7 +122,7 @@ knew the repo then, this is where things went:
 What changed behaviour (the rest is renaming and cheaper circuits with the same
 outputs):
 
-- **Default shaper is now FENICS** (2026-10-01, then called F34), the 40 MHz filter of the FENICS
+- **Default shaper is now FENICS** (2026-10-01), the 40 MHz filter of the FENICS
   testbeam pulse, not the legacy `shaper_fenics_legacy.v`; the legacy one is
   `USE_SHAPER_LEGACY`. Its pipeline (2026-10-01) gives it a latency of 7
   clocks (4 before); since 2026-10-03 the legacy and CSA shapers have their
@@ -316,8 +316,8 @@ xoshiro word (`XO_SEED_PHASE`, the long jump of `XO_SEED_HIT`, from
 step makes sigma about 0.6% larger at sigma = 1 ns. `USE_SHAPER_LEGACY` and
 `USE_SHAPER_NO_PIPE` have no phase and stop the compilation if one is set.
 
-The `*_phase` files are generated, not written by hand: the generator (research
-phase F07) copies the base shaper, swaps the head and checks phase 0 bit for bit
+The `*_phase` files are generated, not written by hand: the generator
+copies the base shaper, swaps the head and checks phase 0 bit for bit
 against it; rerun it after regenerating a base shaper. Cost on the DE10-Nano
 (simulator alone, Quartus 24.1, worst-corner Fmax): FENICS with jitter 1913 ALMs,
 20 DSP, 15 M10K, 86.3 MHz; FENICS with a fixed phase only 1707 ALMs, 18 DSP, 13 M10K,
