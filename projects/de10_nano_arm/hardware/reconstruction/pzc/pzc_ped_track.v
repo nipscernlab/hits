@@ -19,7 +19,7 @@
 // d times the samples since the previous correction; the register moves by
 // m / 2^(clog2(M+1) + PED_GAIN_SHIFT), rounded to 2^-PED_FRAC, at each
 // correction: a shift, no divider. With M = 1935 that is m/(M+1) times
-// g = 1936/8192 = 0.236 (the F71 model used g = 1/4; 1/8 to 1/2 work).
+// g = 1936/8192 = 0.236 (the floating-point model used g = 1/4; 1/8 to 1/2 work).
 // Until 2026-12-13 the register moved by +-1 ADC when io_out drifted by more
 // than 65 over 13 gap samples, a threshold that the noise alone crossed (65 is
 // 1/30 ADC at the input with M = 1935), so it wandered +-3 ADC around the mean.

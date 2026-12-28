@@ -15,7 +15,7 @@
 //                                               tracking (the FPGA firmware port)
 //   USE_BASELINE_EST    : baseline_estimator  - fast level tracker + slow
 //                                               per-BCID shape, anchored on the
-//                                               bunch-train mask (F14)
+//                                               bunch-train mask
 //
 // Only ONE of them is instantiated; both drive `pzc_out`.
 //
@@ -40,7 +40,7 @@
 // residue and bias the baseline. No error is raised anywhere; the FENICS+estimator
 // build was the only one with a golden (hits_reco_tb_golden_est.vcd).
 // Re-calibrating for another shaper is a measurement campaign, not a
-// parameter tweak (F15 recipe): changing K_EMPTY changes the anchor count,
+// parameter tweak: changing K_EMPTY changes the anchor count,
 // which regenerates recip.mem / EST_N_ANCHORS and re-measures EST_IA_INIT.
 // ---------------------------------------------------------------------------
 //`define USE_BASELINE_EST
@@ -110,10 +110,10 @@ module hits_reco
 	parameter EST_WS         = 14,            // shape word width
 	parameter EST_K_EMPTY    = 13,            // empty slots before a sample is an anchor
 	// ⚠️ Tracks the SHAPER latency (FENICS latency minus 1): it was 2, became 3
-	// when the FENICS shaper gained an output pipeline stage (01_Timing_40MHz,
-	// 2026-07-21), and 6 when it gained three more stages on 2026-10-01
+	// when the FENICS shaper gained an output pipeline stage (2026-07-21,
+	// to close timing at 40 MHz), and 6 when it gained three more stages on 2026-10-01
 	// (FENICS latency 7). Re-measure
-	// if the shaper latency changes again (F15 recipe: correlate event_bt with
+	// if the shaper latency changes again (correlate event_bt with
 	// shaper_out, and check the ADC mean vs distance-since-last-filled-slot).
 	parameter EST_LATENCY   = 6,             // shaper pipeline delay, in samples
 	parameter EST_RECIP_MEM  = "recip.mem",   // reciprocal ROM (depends on the MASK)
@@ -131,7 +131,7 @@ module hits_reco
 	// ⚠️ The error is INVISIBLE AT THE ANCHORS — `acc` is reloaded there — so a
 	// metric that only samples anchors cannot see it. Do not sweep this
 	// parameter against such a metric; check recip[ia] against the measured gap
-	// instead (verificar_fase.py in the F15 vault). It was 12, measured while
+	// instead. It was 12, measured while
 	// the testbench released reset in a race with the clock edge, so the
 	// estimator left reset one cycle after the simulator. Since 2026-09-26 both
 	// leave it together, and 12 gave 0 of 230 long gaps; re-measured on
@@ -217,14 +217,15 @@ hits_core
 
 `ifdef USE_BASELINE_EST
 // Adaptive baseline estimator under test (reconstruction/baseline_estimator/)
-// — F14 of the Reconstrucao_Energia vault. Fast level tracker on the anchors
+// Fast level tracker on the anchors
 // plus a slow per-BCID shape, interpolated between anchors by a slope
 // accumulator.
 // Both forgetting factors ARE the shifts: lambda = 1 - 2^-K.
 //
 // ⚠️ Scale: output is in ADC counts (gain 1), unlike the PZC (gain M+1).
 // ⚠️ EST_RECIP_MEM depends on the bunch-train MASK: change the fill pattern
-// and the ROM must be regenerated (modelo_etapa2.py in the vault).
+// and the ROM must be regenerated: the reciprocal of the distance to the
+// next anchor, one word per anchor.
 wire anchor;
 
 anchor_generator

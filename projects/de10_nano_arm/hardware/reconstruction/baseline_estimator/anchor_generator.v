@@ -4,7 +4,7 @@
 //
 // An ANCHOR is an ADC sample where the baseline is directly observable: a slot
 // that has been empty long enough for the shaper's fast response to have died
-// out completely. Measured upstream (F11 of the energy-reconstruction research):
+// out completely. Measured:
 // +93 ADC at gap+2, +0.87 at gap+5, EXACTLY 0 at gap+13: 13 slots is the
 // length of the shaper's FIR head.
 //

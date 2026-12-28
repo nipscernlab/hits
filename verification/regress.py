@@ -19,8 +19,8 @@ Three groups of builds, so a failure says WHAT broke:
 Exit 0 only if EVERY requested build is bit-identical to its golden AND no
 step reports an error. A correct golden does not absolve a broken run: any
 iverilog/vvp error -- including "$readmem: Unable to open" -- fails the build
-even when the waveform matches (lesson of 2026-09-14, when the f34_est golden
-turned out to freeze a run whose recip.mem was never read).
+even when the waveform matches (lesson of 2026-09-14, when the golden of the
+FENICS + estimator build turned out to freeze a run whose recip.mem was never read).
 
 A vvp that DIES (non-zero exit, nothing on its output) is re-run up to twice
 and listed at the end: on a machine short of memory the process gets killed
@@ -162,7 +162,7 @@ FROZEN = {
 CHOICES = ("rtl/hits.v",)
 
 # builds run serially and every artifact is deleted before and after each one
-# (a stale tb.vvp once produced a false OK -- F15 lesson, 2026-07-21)
+# (a stale tb.vvp once produced a false OK, 2026-07-21)
 VVP_NAME = "tb_regress.vvp"
 
 ERROR_RE = re.compile(r"(?i)\berror\b|unable to open|vvp: can't", re.M)
