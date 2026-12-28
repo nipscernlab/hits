@@ -17,10 +17,13 @@ of 1936 (`PZC_M_FACTOR` = 1935, the zero on the 48.4 µs pole of the FENICS shap
 the estimator gives ADC counts. The pole-zero cancellation corrects its accumulator
 with the mean of every gap sample and has no divergence reset (issue #50,
 December 2026; until then M was 454, the correction counted only negative samples
-and a reset fired on noise). The estimator is calibrated for the FENICS
+and a reset fired on noise). The parameter `PZC_COLLISION_TYPE` of the top names
+the filling scheme it is built for, and must match the bunch-train mask
+(issue #67). The estimator is calibrated for the FENICS
 shaper only. The wrapper does not pass `PHASE0` and `SIGMA_PS` on, so the
 simulator runs here without a phase. The regression simulates the pole-zero
-cancellation alone, on a synthetic input (build `pzc`, since December 2026); the
+cancellation alone, on a synthetic input (builds `pzc` and `pzc_31_gaps`, since
+December 2026); the
 estimator and the wrapper are not simulated since 2026-10-21, and their old
 testbench and goldens are at the tag `last-with-reconstruction` (see
 `hardware/reconstruction/README.md`).

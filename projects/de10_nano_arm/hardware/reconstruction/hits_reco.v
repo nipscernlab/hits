@@ -26,7 +26,7 @@
 // 1936x noisier, which is an artifact.
 //
 // ⚠️ The regression simulates pzc_ped_track alone (build pzc, testbench
-// verification/testbenches/pzc_tb.v, since 2026-12-11); this wrapper and the
+// verification/testbenches/pzc_tb.v, since 2026-12-11; build pzc_31_gaps); this wrapper and the
 // estimator are not simulated since 2026-10-21, and their old testbench and
 // goldens (pzc*, est) are at tag last-with-reconstruction.
 //
@@ -101,6 +101,7 @@ module hits_reco
 	parameter MEM_SEG = "energy_seg_default.mif",
 	parameter MEM_GAUSS = "noise_gauss_s4.mif",
 	parameter PZC_M_FACTOR = 1935,           // zero on the 48.4 us pole of the FENICS shaper
+	parameter PZC_COLLISION_TYPE = "2017",   // filling scheme, must match BUNCH_MEM (list in pzc_ped_track.v)
 	// --- adaptive baseline estimator (USE_BASELINE_EST) ---
 	parameter EST_FRAC       = 6,             // fractional bits of level and shape
 	parameter EST_FRAC_I     = 6,             // fractional bits of the interp accumulator
@@ -275,7 +276,8 @@ pzc_ped_track
 #(
 	.NBITS_IN(CLIP_OUT_BITS+1),        // input data width
 	.NBITS_OUT(PZC_OUT_BITS),          // output data width
-	.M_FACTOR(PZC_M_FACTOR)            // PZC M factor
+	.M_FACTOR(PZC_M_FACTOR),           // PZC M factor
+	.COLLISION_TYPE(PZC_COLLISION_TYPE) // filling scheme of the bunch train
 )pzc_zero
 (
 	.clk(clk),

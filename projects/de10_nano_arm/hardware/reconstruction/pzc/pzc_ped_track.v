@@ -13,6 +13,10 @@
 // shaper_fenics.v). The accumulator correction averages every gap sample, of
 // either sign. There is no divergence reset (issue #50).
 //
+// COLLISION_TYPE names the filling scheme of the bunch train and selects BT_NUM
+// and K_CORR, the wait and the average of the accumulator correction (issue #67).
+// It must match the bunch-train mask that the simulator or the detector uses.
+//
 // Pedestal (issue #52, 2026-12-13): the register has PED_FRAC fraction bits.
 // An error d in it adds d*(M+1) to io_out at every sample, so the mean m of
 // the K_CORR gap samples that an accumulator correction takes out is about
@@ -30,8 +34,7 @@ module pzc_ped_track
 	parameter NBITS_IN  = 12,          // input data width
 	parameter NBITS_OUT = 28,          // output data width
 	parameter M_FACTOR  = 1935,        // PZC M factor (AC pole, in clock periods)
-	parameter K_CORR = 2**4,           // gap samples averaged by an accumulator correction
-	parameter BT_NUM = 16,             // low-mask samples that define a long gap
+	parameter COLLISION_TYPE = "2017", // filling scheme: selects BT_NUM and K_CORR (list below)
 	parameter PED_FRAC = 4,            // fraction bits of the pedestal register
 	parameter PED_GAIN_SHIFT = 2       // the pedestal moves by m / 2^(clog2(M+1) + PED_GAIN_SHIFT)
 )
@@ -42,6 +45,33 @@ module pzc_ped_track
 	output signed     [NBITS_IN -1:0] pedestal,
 	output signed     [NBITS_OUT-1:0] io_out
 );
+
+// The accumulator correction waits BT_NUM empty bunch crossings (BC) and averages
+// the K_CORR gap samples after them, so a gap gets a correction only if it has
+// more than BT_NUM + K_CORR empty BC. Which scheme fits which pair:
+//
+//   BT_NUM = 16, K_CORR = 16: some gap of 35 BC or more in the middle of the orbit
+//     "2017"   2544 bunches, trains of 48, gaps of 31 and 35 BC (the default)
+//     "mc23"   the same pattern as "2017"
+//     "2448b"  2448 bunches, gaps of 31 and 62 BC
+//     "2748b"  2740 bunches, gaps of 31 and 39 BC
+//   BT_NUM = 8, K_CORR = 16: only gaps of 31 BC, besides the abort gap. With 16
+//   and 16 the correction would happen only in the abort gap, and the output
+//   would drift along the orbit.
+//     "hllhc"  2736 bunches, trains of 72, the HL-LHC baseline
+//     "8b4e"   1960 bunches, 8 filled and 4 empty BC
+localparam SHORT_GAPS = (COLLISION_TYPE == "hllhc") || (COLLISION_TYPE == "8b4e");
+localparam LONG_GAPS  = (COLLISION_TYPE == "2017")  || (COLLISION_TYPE == "mc23") ||
+                        (COLLISION_TYPE == "2448b") || (COLLISION_TYPE == "2748b");
+localparam integer BT_NUM = SHORT_GAPS ? 8 : 16;   // low-mask samples that define a long gap
+localparam integer K_CORR = 16;                    // gap samples averaged by a correction
+
+generate
+	if (!SHORT_GAPS && !LONG_GAPS) begin : g_unknown
+		// unknown scheme: stops the elaboration with a name that says why
+		ERROR_COLLISION_TYPE_is_not_one_of_the_six_schemes e ();
+	end
+endgenerate
 
 localparam integer F  = PED_FRAC;
 localparam integer WS = NBITS_OUT + F;              // io_out and the accumulator on 2^-F

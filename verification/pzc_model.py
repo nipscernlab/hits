@@ -6,13 +6,19 @@ testbench of the regression build `pzc`.
     vvp pzc.vvp                 # writes pzc_tb.txt: bt_mask in io_out pedestal, one line per cycle
     python pzc_model.py pzc_tb.txt
 
+For the build `pzc_31_gaps`, add -DTB_31_GAPS to iverilog and the scheme to the model:
+
+    python pzc_model.py pzc_tb.txt hllhc
+
 It prints whether io_out and pedestal are equal to the model on every cycle, and the baseline that the PZC leaves:
 the mean of io_out/(M+1) in the long gaps, per orbit, and how far the pedestal register is from the input pedestal.
 The model follows the non-blocking semantics: every register takes its new value from the values of the cycle before.
 """
 import sys
 
-M, K_CORR, BT_NUM, F, G = 1935, 16, 16, 4, 2
+M, K_CORR, F, G = 1935, 16, 4, 2
+# the wait of the accumulator correction by COLLISION_TYPE, as in pzc_ped_track.v
+BT_NUM = {"2017": 16, "mc23": 16, "2448b": 16, "2748b": 16, "hllhc": 8, "8b4e": 8}
 ORBIT = 3564
 
 
@@ -20,7 +26,8 @@ def rshift(v, n):
     return v >> n                        # Python >> is floor, as Verilog >>> on signed values
 
 
-def model(rows):
+def model(rows, collision_type="2017"):
+    bt_num = BT_NUM[collision_type]
     SH = M.bit_length() + G               # $clog2(M+1) + PED_GAIN_SHIFT: 13 with M = 1935
     ped_q = out_delay = m_out = s = cont1 = cont_bt = 0
     out = []
@@ -31,7 +38,7 @@ def model(rows):
         n_out_delay = x_q + out_delay - m_out
         n_cont_bt = cont_bt + 1 if mask == 0 else 0
         n_ped, n_m, n_s, n_c = ped_q, m_out, s, cont1
-        if cont_bt >= BT_NUM:
+        if cont_bt >= bt_num:
             if cont1 == K_CORR:
                 m_new = rshift(s, 4)
                 n_m = m_new
@@ -45,13 +52,13 @@ def model(rows):
     return out
 
 
-def main(path):
+def main(path, collision_type="2017"):
     rows, sim = [], []
     for line in open(path):
         b, i, io, p = (int(v) for v in line.split())
         rows.append((b, i))
         sim.append((io, p))
-    mod = model(rows)
+    mod = model(rows, collision_type)
     bad = [k for k, (a, b) in enumerate(zip(sim, mod)) if a != b[:2]]
     print(f"{len(rows)} cycles: " + ("io_out and pedestal equal to the model on every cycle" if not bad
                                     else f"{len(bad)} cycles differ, the first at {bad[0]}: sim {sim[bad[0]]}, model {mod[bad[0]][:2]}"))
@@ -68,4 +75,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "pzc_tb.txt"))
+    sys.exit(main(*(sys.argv[1:] or ["pzc_tb.txt"])))
